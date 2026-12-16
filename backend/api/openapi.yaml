@@ -1,22 +1,19 @@
-openapi: 3.0.3
+openapi: "3.0.3"
 
 info:
-  title: boQete API
-  version: 0.1.0
-  description: boQete API
+  title: "boQete API"
+  version: "0.1.0"
+  description: "boQete API for boQete UI"
 
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8080/api
     description: 開発環境
-
-tags:
-  - name: tl
-    description: 投稿を見るに関する操作
 
 paths:
   /health:
     get:
       operationId: getHealth
+      summary: 稼働状態の確認
       responses:
         "200":
           description: OK
@@ -29,95 +26,620 @@ paths:
                 properties:
                   status:
                     type: string
-                    example: ok
+                    enum:
+                      - ok
+        "500":
+          $ref: "#/components/responses/InternalError"
 
-  /api/post:
+  /prompts:
     get:
-      summary: お題とそれに対するボケを取得
       tags:
-        - tl
-      operationId: getPosts
+        - Prompts
+      operationId: listPrompts
+      summary: お題を新着順で取得
+      description: 投稿時刻の降順。同時刻なら ID の降順。
+      parameters:
+        -
+          $ref: "#/components/parameters/From"
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PostItem"
+                $ref: "#/components/schemas/PromptPage"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Prompts
+      operationId: createPrompt
+      summary: お題を投稿
+      description: traQ が投稿を受理し、メッセージ ID を取得した後に 201 を返す。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/CreatePrompt"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prompt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
         "500":
-          $ref: "#/components/responses/InternalServerError"
+          $ref: "#/components/responses/InternalError"
+        "502":
+          $ref: "#/components/responses/TraqPublishFailed"
+
+  /prompts/{promptId}:
+    parameters:
+      -
+        $ref: "#/components/parameters/PromptId"
+    get:
+      tags:
+        - Prompts
+      operationId: getPrompt
+      summary: お題を 1 件取得
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prompt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/PromptNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /prompts/{promptId}/jokes:
+    parameters:
+      -
+        $ref: "#/components/parameters/PromptId"
+    get:
+      tags:
+        - Prompts
+        - Jokes
+      operationId: listPromptJokes
+      summary: お題に対するボケを新着順で取得
+      description: 投稿時刻の降順。同時刻なら ID の降順。お題にまだボケがない場合は 200 で空の items を返す。
+      parameters:
+        -
+          $ref: "#/components/parameters/From"
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JokePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/PromptNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Prompts
+        - Jokes
+      operationId: createJoke
+      summary: お題にボケる
+      description: traQ が投稿を受理し、メッセージ ID を取得した後に 201 を返す。
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/CreateJoke"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Joke"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/PromptNotFound"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "502":
+          $ref: "#/components/responses/TraqPublishFailed"
+
+  /jokes:
+    get:
+      tags:
+        - Jokes
+      operationId: listJokes
+      summary: タイムライン用のボケを新着順で取得する
+      description: 投稿時刻の降順。同時刻なら ID の降順。
+      parameters:
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JokePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /search:
+    get:
+      tags:
+      - Jokes
+      - Explore
+      operationId: search
+      summary: 本文とスタンプ数で検索
+      description: 指定した条件はすべて満たす必要がある。q なしでスタンプ数だけの絞り込みも可能。0 件の場合は 200 で空の items を返す。
+      parameters:
+        -
+          name: q
+          in: query
+          description: 本文の部分一致。省略可能。 type=all ではお題とボケそれぞれの本文を検索する。
+          schema:
+            type: string
+            minLength: 1
+        -
+          name: type
+          in: query
+          description: >-
+            検索対象。minWStampCount、minTotalStampCount、sort=wStampCount、
+            sort=totalStampCount のいずれかを指定する場合は type=joke を明示する。
+            type が省略されているか joke 以外の場合は、HTTP 400 と
+            code が TYPE_JOKE_REQUIRED のエラーを返す。
+          schema:
+            type: string
+            enum:
+              - all
+              - prompt
+              - joke
+            default: all
+        -
+          name: minWStampCount
+          in: query
+          description: "この個数以上の :w: が付いたボケに絞る"
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: minTotalStampCount
+          in: query
+          description: この個数以上のスタンプが付いたボケに絞る
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: sort
+          in: query
+          description: newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
+          schema:
+            type: string
+            enum:
+              - newest
+              - wStampCount
+              - totalStampCount
+            default: newest
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchPage"
+              example:
+                items: []
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  
+  /rankings:
+    get:
+      tags:
+        - Jokes
+        - Explore
+      operationId: listRankings
+      summary: 全期間のボケのランキングを取得する
+      parameters:
+        -
+          name: metric
+          in: query
+          description: "w は :w: の個数、total は全スタンプの個数で降順。同数なら投稿時刻の降順。同時刻なら ID の降順。"
+          schema:
+            type: string
+            enum:
+              - w
+              - total
+            default: w
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JokePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
 
 components:
-  responses:
-    Accepted:
-      description: Accepted
-    NoContent:
-      description: No Content
-    BadRequest:
-      description: Bad Request
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-    Forbidden:
-      description: Forbidden
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-    NotFound:
-      description: Not Found
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-    Conflict:
-      description: Conflict
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-    InternalServerError:
-      description: Internal Server Error
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              message:
-                type: string
-                example: Internal server error
+  parameters:
+    PromptId:
+      name: promptId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: boQete のお題 ID。UUID の形式が不正な場合は HTTP 400、有効な UUID に対応するお題が存在しない場合は HTTP 404。
+
+    From:
+      name: from
+      in: query
+      description: 指定日時以降の投稿を返す。省略時は日時で絞り込まない。
+      schema:
+        type: string
+        format: date-time
+
+    Limit:
+      name: limit
+      in: query
+      description: 1 ページあたりの最大件数
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。
+        カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、
+        スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+      schema:
+        type: string
+        minLength: 1
+
   schemas:
-    PostItem:
+    Message:
+      type: object
+      required:
+        - id
+        - content
+        - imageUrl
+        - author
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 原本となる traQ メッセージの ID
+        content:
+          type: string
+          description: traQ に保存されたメッセージ本文
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: 本文内で最初に現れる、画像と判定できた URL。該当する URL がなければ null
+        author:
+          type: object
+          nullable: true
+          description: traQ のユーザー情報のうち、boQete が公開する項目。匿名投稿では null
+          required:
+            - id
+            - name
+            - displayName
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: traQ ユーザーの UUID
+            name:
+              type: string
+              pattern: '^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$'
+              description: traQ のユーザー名
+            displayName:
+              type: string
+              maxLength: 32
+              description: traQ の表示名
+        createdAt:
+          type: string
+          format: date-time
+          description: traQ メッセージの投稿日時
+
+    Prompt:
+      type: object
+      required:
+        - id
+        - message
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: boQete のお題 ID
+        message:
+          $ref: "#/components/schemas/Message"
+
+    Joke:
       type: object
       required:
         - id
         - prompt
-        - boke
+        - message
+        - wStampCount
+        - totalStampCount
       properties:
         id:
           type: string
+          format: uuid
+          description: boQete のボケ ID
         prompt:
+          $ref: "#/components/schemas/Prompt"
+        message:
+          $ref: "#/components/schemas/Message"
+        wStampCount:
+          type: integer
+          minimum: 0
+          description: "ボケの traQ メッセージについた :w: の個数。"
+        totalStampCount:
+          type: integer
+          minimum: 0
+          description: ボケの traQ メッセージについた全スタンプの個数の合計。
+
+    CreatePrompt:
+      type: object
+      description: 本文と画像の少なくとも一方を指定する。空白だけの本文は空として扱う。
+      properties:
+        body:
           type: string
-        boke:
+        image:
           type: string
+          format: binary
+        anonymous:
+          type: boolean
+          default: true
+
+    CreateJoke:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          description: ボケの本文（空白は指定できない）
+        anonymous:
+          type: boolean
+          default: true
+
+    PromptPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Prompt"
+        nextCursor:
+          type: string
+          nullable: true
+
+    JokePage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Joke"
+        nextCursor:
+          type: string
+          nullable: true
+
+    SearchPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            oneOf:
+              -
+                $ref: "#/components/schemas/PromptHit"
+              -
+                $ref: "#/components/schemas/JokeHit"
+            discriminator:
+              propertyName: type
+              mapping:
+                prompt: "#/components/schemas/PromptHit"
+                joke: "#/components/schemas/JokeHit"
+        nextCursor:
+          type: string
+          nullable: true
+
+    PromptHit:
+      type: object
+      required:
+        - type
+        - prompt
+      properties:
+        type:
+          type: string
+          enum:
+            - prompt
+        prompt:
+          $ref: "#/components/schemas/Prompt"
+
+    JokeHit:
+      type: object
+      required:
+        - type
+        - joke
+      properties:
+        type:
+          type: string
+          enum:
+            - joke
+        joke:
+          $ref: "#/components/schemas/Joke"
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        field:
+          type: string
+
+  responses:
+    Conflict:
+      description: リクエストが現在の状態と競合した
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+
+    BadRequest:
+      description: 入力や検索条件が不正
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            invalidQuery:
+              value:
+                code: INVALID_QUERY
+                message: minWStampCount は 0 以上の整数を指定してください
+                field: minWStampCount
+            invalidBody:
+              value:
+                code: INVALID_BODY
+                message: 本文を入力してください
+                field: body
+
+    Unauthorized:
+      description: ログインが必要
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    Forbidden:
+      description: 操作する権限がない
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    PromptNotFound:
+      description: 指定のお題が存在しない
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    UnsupportedMediaType:
+      description: リクエストの Content-Type に対応していない
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    InternalError:
+      description: サーバー内部で処理に失敗
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    TraqPublishFailed:
+      description: >-
+        traQ が投稿を拒否した場合は TRAQ_PUBLISH_FAILED を返す。
+        タイムアウトなどで投稿の成否を確認できなかった場合は TRAQ_PUBLISH_UNCONFIRMED を返す。
+        成否不明の場合、クライアントは自動再送せず、再投稿の前にタイムラインを確認するよう案内する。
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            rejected:
+              value:
+                code: TRAQ_PUBLISH_FAILED
+                message: traQ に投稿できませんでした。
+            unconfirmed:
+              value:
+                code: TRAQ_PUBLISH_UNCONFIRMED
+                message: 投稿結果を確認できませんでした。再投稿の前にタイムラインを確認してください。
+
+tags:
+  - name: Prompts
+    description: お題に関する操作
+  - name: Jokes
+    description: ボケに関する操作
+  - name: Explore
+    description: ボケを探す操作

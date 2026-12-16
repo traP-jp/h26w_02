@@ -4,59 +4,488 @@
 package api
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
 	"github.com/labstack/echo/v4"
+	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// PostItem defines model for PostItem.
-type PostItem struct {
-	Boke   string `json:"boke"`
-	Id     string `json:"id"`
-	Prompt string `json:"prompt"`
+// Defines values for JokeHitType.
+const (
+	JokeHitTypeJoke JokeHitType = "joke"
+)
+
+// Valid indicates whether the value is a known member of the JokeHitType enum.
+func (e JokeHitType) Valid() bool {
+	switch e {
+	case JokeHitTypeJoke:
+		return true
+	default:
+		return false
+	}
 }
+
+// Defines values for PromptHitType.
+const (
+	PromptHitTypePrompt PromptHitType = "prompt"
+)
+
+// Valid indicates whether the value is a known member of the PromptHitType enum.
+func (e PromptHitType) Valid() bool {
+	switch e {
+	case PromptHitTypePrompt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetHealth200JSONResponseBodyStatus.
+const (
+	Ok GetHealth200JSONResponseBodyStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the GetHealth200JSONResponseBodyStatus enum.
+func (e GetHealth200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListRankingsParamsMetric.
+const (
+	Total ListRankingsParamsMetric = "total"
+	W     ListRankingsParamsMetric = "w"
+)
+
+// Valid indicates whether the value is a known member of the ListRankingsParamsMetric enum.
+func (e ListRankingsParamsMetric) Valid() bool {
+	switch e {
+	case Total:
+		return true
+	case W:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchParamsType.
+const (
+	SearchParamsTypeAll    SearchParamsType = "all"
+	SearchParamsTypeJoke   SearchParamsType = "joke"
+	SearchParamsTypePrompt SearchParamsType = "prompt"
+)
+
+// Valid indicates whether the value is a known member of the SearchParamsType enum.
+func (e SearchParamsType) Valid() bool {
+	switch e {
+	case SearchParamsTypeAll:
+		return true
+	case SearchParamsTypeJoke:
+		return true
+	case SearchParamsTypePrompt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchParamsSort.
+const (
+	Newest          SearchParamsSort = "newest"
+	TotalStampCount SearchParamsSort = "totalStampCount"
+	WStampCount     SearchParamsSort = "wStampCount"
+)
+
+// Valid indicates whether the value is a known member of the SearchParamsSort enum.
+func (e SearchParamsSort) Valid() bool {
+	switch e {
+	case Newest:
+		return true
+	case TotalStampCount:
+		return true
+	case WStampCount:
+		return true
+	default:
+		return false
+	}
+}
+
+// CreateJoke defines model for CreateJoke.
+type CreateJoke struct {
+	Anonymous *bool `json:"anonymous,omitempty"`
+
+	// Body ボケの本文（空白は指定できない）
+	Body string `json:"body"`
+}
+
+// CreatePrompt 本文と画像の少なくとも一方を指定する。空白だけの本文は空として扱う。
+type CreatePrompt struct {
+	Anonymous *bool               `json:"anonymous,omitempty"`
+	Body      *string             `json:"body,omitempty"`
+	Image     *openapi_types.File `json:"image,omitempty"`
+}
+
+// Error defines model for Error.
+type Error struct {
+	Code    string  `json:"code"`
+	Field   *string `json:"field,omitempty"`
+	Message string  `json:"message"`
+}
+
+// Joke defines model for Joke.
+type Joke struct {
+	// Id boQete のボケ ID
+	Id      openapi_types.UUID `json:"id"`
+	Message Message            `json:"message"`
+	Prompt  Prompt             `json:"prompt"`
+
+	// TotalStampCount ボケの traQ メッセージについた全スタンプの個数の合計。
+	TotalStampCount int `json:"totalStampCount"`
+
+	// WStampCount ボケの traQ メッセージについた :w: の個数。
+	WStampCount int `json:"wStampCount"`
+}
+
+// JokeHit defines model for JokeHit.
+type JokeHit struct {
+	Joke Joke        `json:"joke"`
+	Type JokeHitType `json:"type"`
+}
+
+// JokeHitType defines model for JokeHit.Type.
+type JokeHitType string
+
+// JokePage defines model for JokePage.
+type JokePage struct {
+	Items      []Joke  `json:"items"`
+	NextCursor *string `json:"nextCursor"`
+}
+
+// Message defines model for Message.
+type Message struct {
+	// Author traQ のユーザー情報のうち、boQete が公開する項目。匿名投稿では null
+	Author *struct {
+		// DisplayName traQ の表示名
+		DisplayName string `json:"displayName"`
+
+		// Id traQ ユーザーの UUID
+		Id openapi_types.UUID `json:"id"`
+
+		// Name traQ のユーザー名
+		Name string `json:"name"`
+	} `json:"author"`
+
+	// Content traQ に保存されたメッセージ本文
+	Content string `json:"content"`
+
+	// CreatedAt traQ メッセージの投稿日時
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Id 原本となる traQ メッセージの ID
+	Id openapi_types.UUID `json:"id"`
+
+	// ImageUrl 本文内で最初に現れる、画像と判定できた URL。該当する URL がなければ null
+	ImageUrl *string `json:"imageUrl"`
+}
+
+// Prompt defines model for Prompt.
+type Prompt struct {
+	// Id boQete のお題 ID
+	Id      openapi_types.UUID `json:"id"`
+	Message Message            `json:"message"`
+}
+
+// PromptHit defines model for PromptHit.
+type PromptHit struct {
+	Prompt Prompt        `json:"prompt"`
+	Type   PromptHitType `json:"type"`
+}
+
+// PromptHitType defines model for PromptHit.Type.
+type PromptHitType string
+
+// PromptPage defines model for PromptPage.
+type PromptPage struct {
+	Items      []Prompt `json:"items"`
+	NextCursor *string  `json:"nextCursor"`
+}
+
+// SearchPage defines model for SearchPage.
+type SearchPage struct {
+	Items      []SearchPage_Items_Item `json:"items"`
+	NextCursor *string                 `json:"nextCursor"`
+}
+
+// SearchPage_Items_Item defines model for SearchPage.items.Item.
+type SearchPage_Items_Item struct {
+	union json.RawMessage
+}
+
+// Cursor defines model for Cursor.
+type Cursor = string
+
+// From defines model for From.
+type From = time.Time
+
+// Limit defines model for Limit.
+type Limit = int
+
+// PromptId defines model for PromptId.
+type PromptId = openapi_types.UUID
 
 // BadRequest defines model for BadRequest.
-type BadRequest struct {
-	Message *string `json:"message,omitempty"`
-}
-
-// Conflict defines model for Conflict.
-type Conflict struct {
-	Message *string `json:"message,omitempty"`
-}
+type BadRequest = Error
 
 // Forbidden defines model for Forbidden.
-type Forbidden struct {
-	Message *string `json:"message,omitempty"`
+type Forbidden = Error
+
+// InternalError defines model for InternalError.
+type InternalError = Error
+
+// PromptNotFound defines model for PromptNotFound.
+type PromptNotFound = Error
+
+// TraqPublishFailed defines model for TraqPublishFailed.
+type TraqPublishFailed = Error
+
+// Unauthorized defines model for Unauthorized.
+type Unauthorized = Error
+
+// UnsupportedMediaType defines model for UnsupportedMediaType.
+type UnsupportedMediaType = Error
+
+// GetHealth200JSONResponseBodyStatus defines model for GetHealth200JSONResponseBody.Status.
+type GetHealth200JSONResponseBodyStatus string
+
+// ListJokesParams defines parameters for ListJokes.
+type ListJokesParams struct {
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
-// InternalServerError defines model for InternalServerError.
-type InternalServerError struct {
-	// Message Example: Internal server error
-	Message *string `json:"message,omitempty"`
+// ListPromptsParams defines parameters for ListPrompts.
+type ListPromptsParams struct {
+	// From 指定日時以降の投稿を返す。省略時は日時で絞り込まない。
+	From *From `form:"from,omitempty" json:"from,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListPromptJokesParams defines parameters for ListPromptJokes.
+type ListPromptJokesParams struct {
+	// From 指定日時以降の投稿を返す。省略時は日時で絞り込まない。
+	From *From `form:"from,omitempty" json:"from,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListRankingsParams defines parameters for ListRankings.
+type ListRankingsParams struct {
+	// Metric w は :w: の個数、total は全スタンプの個数で降順。同数なら投稿時刻の降順。同時刻なら ID の降順。
+	Metric *ListRankingsParamsMetric `form:"metric,omitempty" json:"metric,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListRankingsParamsMetric defines parameters for ListRankings.
+type ListRankingsParamsMetric string
+
+// SearchParams defines parameters for Search.
+type SearchParams struct {
+	// Q 本文の部分一致。省略可能。 type=all ではお題とボケそれぞれの本文を検索する。
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Type 検索対象。minWStampCount、minTotalStampCount、sort=wStampCount、 sort=totalStampCount のいずれかを指定する場合は type=joke を明示する。 type が省略されているか joke 以外の場合は、HTTP 400 と code が TYPE_JOKE_REQUIRED のエラーを返す。
+	Type *SearchParamsType `form:"type,omitempty" json:"type,omitempty"`
+
+	// MinWStampCount この個数以上の :w: が付いたボケに絞る
+	MinWStampCount *int `form:"minWStampCount,omitempty" json:"minWStampCount,omitempty"`
+
+	// MinTotalStampCount この個数以上のスタンプが付いたボケに絞る
+	MinTotalStampCount *int `form:"minTotalStampCount,omitempty" json:"minTotalStampCount,omitempty"`
+
+	// Sort newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
+	Sort *SearchParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// SearchParamsType defines parameters for Search.
+type SearchParamsType string
+
+// SearchParamsSort defines parameters for Search.
+type SearchParamsSort string
+
+// CreatePromptMultipartRequestBody defines body for CreatePrompt for multipart/form-data ContentType.
+type CreatePromptMultipartRequestBody = CreatePrompt
+
+// CreateJokeJSONRequestBody defines body for CreateJoke for application/json ContentType.
+type CreateJokeJSONRequestBody = CreateJoke
+
+// AsPromptHit returns the union data inside the SearchPage_Items_Item as a PromptHit
+func (t SearchPage_Items_Item) AsPromptHit() (PromptHit, error) {
+	var body PromptHit
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPromptHit overwrites any union data inside the SearchPage_Items_Item as the provided PromptHit
+func (t *SearchPage_Items_Item) FromPromptHit(v PromptHit) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"prompt"}`))
+	t.union = b
+	return err
+}
+
+// MergePromptHit performs a merge with any union data inside the SearchPage_Items_Item, using the provided PromptHit
+func (t *SearchPage_Items_Item) MergePromptHit(v PromptHit) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"prompt"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsJokeHit returns the union data inside the SearchPage_Items_Item as a JokeHit
+func (t SearchPage_Items_Item) AsJokeHit() (JokeHit, error) {
+	var body JokeHit
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJokeHit overwrites any union data inside the SearchPage_Items_Item as the provided JokeHit
+func (t *SearchPage_Items_Item) FromJokeHit(v JokeHit) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"joke"}`))
+	t.union = b
+	return err
+}
+
+// MergeJokeHit performs a merge with any union data inside the SearchPage_Items_Item, using the provided JokeHit
+func (t *SearchPage_Items_Item) MergeJokeHit(v JokeHit) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"joke"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SearchPage_Items_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"type"`
+	}
+	err := runtime.JSONUnmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t SearchPage_Items_Item) ValueByDiscriminator() (any, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "joke":
+		return t.AsJokeHit()
+	case "prompt":
+		return t.AsPromptHit()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t SearchPage_Items_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SearchPage_Items_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
 }
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// GetPosts お題とそれに対するボケを取得
-	// (GET /api/post)
-	GetPosts(ctx echo.Context) error
-
+	// GetHealth 稼働状態の確認
 	// (GET /health)
 	GetHealth(ctx echo.Context) error
+	// ListJokes タイムライン用のボケを新着順で取得する
+	// (GET /jokes)
+	ListJokes(ctx echo.Context, params ListJokesParams) error
+	// ListPrompts お題を新着順で取得
+	// (GET /prompts)
+	ListPrompts(ctx echo.Context, params ListPromptsParams) error
+	// CreatePrompt お題を投稿
+	// (POST /prompts)
+	CreatePrompt(ctx echo.Context) error
+	// GetPrompt お題を 1 件取得
+	// (GET /prompts/{promptId})
+	GetPrompt(ctx echo.Context, promptId PromptId) error
+	// ListPromptJokes お題に対するボケを新着順で取得
+	// (GET /prompts/{promptId}/jokes)
+	ListPromptJokes(ctx echo.Context, promptId PromptId, params ListPromptJokesParams) error
+	// CreateJoke お題にボケる
+	// (POST /prompts/{promptId}/jokes)
+	CreateJoke(ctx echo.Context, promptId PromptId) error
+	// ListRankings 全期間のボケのランキングを取得する
+	// (GET /rankings)
+	ListRankings(ctx echo.Context, params ListRankingsParams) error
+	// Search 本文とスタンプ数で検索
+	// (GET /search)
+	Search(ctx echo.Context, params SearchParams) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler ServerInterface
-}
-
-// GetPosts converts echo context to params.
-func (w *ServerInterfaceWrapper) GetPosts(ctx echo.Context) error {
-	var err error
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetPosts(ctx)
-	return err
 }
 
 // GetHealth converts echo context to params.
@@ -65,6 +494,235 @@ func (w *ServerInterfaceWrapper) GetHealth(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.GetHealth(ctx)
+	return err
+}
+
+// ListJokes converts echo context to params.
+func (w *ServerInterfaceWrapper) ListJokes(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListJokesParams
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.ListJokes(ctx, params)
+	return err
+}
+
+// ListPrompts converts echo context to params.
+func (w *ServerInterfaceWrapper) ListPrompts(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPromptsParams
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", ctx.QueryParams(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter from: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.ListPrompts(ctx, params)
+	return err
+}
+
+// CreatePrompt converts echo context to params.
+func (w *ServerInterfaceWrapper) CreatePrompt(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CreatePrompt(ctx)
+	return err
+}
+
+// GetPrompt converts echo context to params.
+func (w *ServerInterfaceWrapper) GetPrompt(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "promptId" -------------
+	var promptId PromptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "promptId", ctx.Param("promptId"), &promptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter promptId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetPrompt(ctx, promptId)
+	return err
+}
+
+// ListPromptJokes converts echo context to params.
+func (w *ServerInterfaceWrapper) ListPromptJokes(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "promptId" -------------
+	var promptId PromptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "promptId", ctx.Param("promptId"), &promptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter promptId: %s", err))
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPromptJokesParams
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", ctx.QueryParams(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter from: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.ListPromptJokes(ctx, promptId, params)
+	return err
+}
+
+// CreateJoke converts echo context to params.
+func (w *ServerInterfaceWrapper) CreateJoke(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "promptId" -------------
+	var promptId PromptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "promptId", ctx.Param("promptId"), &promptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter promptId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.CreateJoke(ctx, promptId)
+	return err
+}
+
+// ListRankings converts echo context to params.
+func (w *ServerInterfaceWrapper) ListRankings(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRankingsParams
+	// ------------- Optional query parameter "metric" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "metric", ctx.QueryParams(), &params.Metric, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter metric: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.ListRankings(ctx, params)
+	return err
+}
+
+// Search converts echo context to params.
+func (w *ServerInterfaceWrapper) Search(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchParams
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", ctx.QueryParams(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter q: %s", err))
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", ctx.QueryParams(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter type: %s", err))
+	}
+
+	// ------------- Optional query parameter "minWStampCount" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "minWStampCount", ctx.QueryParams(), &params.MinWStampCount, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter minWStampCount: %s", err))
+	}
+
+	// ------------- Optional query parameter "minTotalStampCount" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "minTotalStampCount", ctx.QueryParams(), &params.MinTotalStampCount, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter minTotalStampCount: %s", err))
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", ctx.QueryParams(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter sort: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.Search(ctx, params)
 	return err
 }
 
@@ -116,6 +774,13 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	}
 
 	router.GET(options.BaseURL+"/health", wrapper.GetHealth, options.OperationMiddlewares["getHealth"]...)
-	router.GET(options.BaseURL+"/api/post", wrapper.GetPosts, options.OperationMiddlewares["getPosts"]...)
+	router.GET(options.BaseURL+"/prompts", wrapper.ListPrompts, options.OperationMiddlewares["listPrompts"]...)
+	router.POST(options.BaseURL+"/prompts", wrapper.CreatePrompt, options.OperationMiddlewares["createPrompt"]...)
+	router.GET(options.BaseURL+"/prompts/:promptId", wrapper.GetPrompt, options.OperationMiddlewares["getPrompt"]...)
+	router.GET(options.BaseURL+"/prompts/:promptId/jokes", wrapper.ListPromptJokes, options.OperationMiddlewares["listPromptJokes"]...)
+	router.POST(options.BaseURL+"/prompts/:promptId/jokes", wrapper.CreateJoke, options.OperationMiddlewares["createJoke"]...)
+	router.GET(options.BaseURL+"/jokes", wrapper.ListJokes, options.OperationMiddlewares["listJokes"]...)
+	router.GET(options.BaseURL+"/search", wrapper.Search, options.OperationMiddlewares["search"]...)
+	router.GET(options.BaseURL+"/rankings", wrapper.ListRankings, options.OperationMiddlewares["listRankings"]...)
 
 }
