@@ -61,7 +61,7 @@ paths:
         - Prompts
       operationId: createPrompt
       summary: お題を投稿
-      description: traQ へ投稿完了すると 201 を返す
+      description: traQ が投稿を受理し、メッセージ ID を取得した後に 201 を返す。
       requestBody:
         required: true
         content:
@@ -85,6 +85,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "502":
+          $ref: "#/components/responses/TraqPublishFailed"
 
   /prompts/{promptId}:
     parameters:
@@ -146,7 +148,7 @@ paths:
         - Jokes
       operationId: createJoke
       summary: お題にボケる
-      description: traQ へ投稿後 201 を返す
+      description: traQ が投稿を受理し、メッセージ ID を取得した後に 201 を返す。
       requestBody:
         required: true
         content:
@@ -172,6 +174,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "502":
+          $ref: "#/components/responses/TraqPublishFailed"
 
   /jokes:
     get:
@@ -347,27 +351,31 @@ components:
         minLength: 1
 
   schemas:
-    Prompt:
+    Message:
       type: object
       required:
         - id
-        - body
+        - content
         - imageUrl
         - author
         - createdAt
-        - promptMessageId
-        - traqSyncStatus
       properties:
-        id:
+        traqMessageId:
           type: string
           format: uuid
-        body:
+          description: 原本となる traQ メッセージの ID
+        content:
           type: string
+          description: traQ に保存されたメッセージ本文
         imageUrl:
           type: string
+          format: uri
           nullable: true
+          description: 本文内で最初に現れる、画像と判定できた URL。該当する URL がなければ null
         author:
           type: object
+          nullable: true
+          description: traQ のユーザー情報のうち、boQete が公開する項目。匿名投稿では null
           required:
             - id
             - name
@@ -376,93 +384,58 @@ components:
             id:
               type: string
               format: uuid
+              description: traQ ユーザーの UUID
             name:
               type: string
+              pattern: '^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$'
+              description: traQ のユーザー名
             displayName:
               type: string
-          nullable: true
-          description: 公開する投稿者情報。匿名投稿では null。
+              maxLength: 32
+              description: traQ の表示名
         createdAt:
           type: string
           format: date-time
-        promptMessageId:
+          description: traQ メッセージの投稿日時
+
+    Prompt:
+      type: object
+      required:
+        - id
+        - message
+      properties:
+        id:
           type: string
           format: uuid
-          nullable: true
-        traqSyncStatus:
-          type: string
-          enum:
-            - pending
-            - sent
-            - failed
-          description: traQ への転送状態。traQ から取り込んだ投稿は sent。
+          description: boQete のお題 ID
+        message:
+          $ref: "#/components/schemas/Message"
 
     Joke:
       type: object
       required:
         - id
-        - promptId
         - prompt
-        - promptImageUrl
-        - boke
-        - bokeMessageId
-        - author
-        - createdAt
+        - message
         - wStampCount
         - totalStampCount
-        - traqSyncStatus
       properties:
         id:
           type: string
           format: uuid
-        promptId:
-          type: string
-          format: uuid
+          description: boQete のボケ ID
         prompt:
-          type: string
-        promptImageUrl:
-          type: string
-          nullable: true
-        boke:
-          type: string
-        bokeMessageId:
-          type: string
-          format: uuid
-          nullable: true
-        author:
-          type: object
-          required:
-            - id
-            - name
-            - displayName
-          properties:
-            id:
-              type: string
-              format: uuid
-            name:
-              type: string
-            displayName:
-              type: string
-          nullable: true
-          description: 公開する投稿者情報。匿名投稿では null。
-        createdAt:
-          type: string
-          format: date-time
+          $ref: "#/components/schemas/Prompt"
+        message:
+          $ref: "#/components/schemas/Message"
         wStampCount:
           type: integer
           minimum: 0
-          description: "ボケの traQ メッセージについた :w: の個数。転送前は 0。"
+          description: "ボケの traQ メッセージについた :w: の個数。"
         totalStampCount:
           type: integer
           minimum: 0
-          description: ボケの traQ メッセージについた全スタンプの個数の合計。転送前は 0。
-        traqSyncStatus:
-          type: string
-          enum:
-            - pending
-            - sent
-            - failed
-          description: traQ への転送状態。traQ から取り込んだ投稿は sent。
+          description: ボケの traQ メッセージについた全スタンプの個数の合計。
 
     CreatePrompt:
       type: object
@@ -485,7 +458,7 @@ components:
         body:
           type: string
           minLength: 1
-          description: ボケの本文。空白だけの値は指定できない。
+          description: ボケの本文（空白は指定できない）
         anonymous:
           type: boolean
           default: true
@@ -553,6 +526,7 @@ components:
             - prompt
         prompt:
           $ref: "#/components/schemas/Prompt"
+
     JokeHit:
       type: object
       required:
@@ -600,12 +574,12 @@ components:
             invalidQuery:
               value:
                 code: INVALID_QUERY
-                message: minWStampCount は0以上の整数を指定してください
+                message: minWStampCount は 0 以上の整数を指定してください
                 field: minWStampCount
             invalidBody:
               value:
                 code: INVALID_BODY
-                message: 本文を入力してください。
+                message: 本文を入力してください
                 field: body
 
     Unauthorized:
@@ -628,18 +602,30 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+
     UnsupportedMediaType:
       description: リクエストの Content-Type に対応していない
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+
     InternalError:
       description: サーバー内部で処理に失敗
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+
+    TraqPublishFailed:
+      description: traQ への投稿に失敗したか、投稿の成立を確認できなかった
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: TRAQ_PUBLISH_FAILED
+            message: traQ への投稿を確認できませんでした
 
 tags:
   - name: Prompts
@@ -648,4 +634,3 @@ tags:
     description: ボケに関する操作
   - name: Explore
     description: ボケを探す操作
-
