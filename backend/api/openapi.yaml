@@ -360,7 +360,7 @@ components:
         - author
         - createdAt
       properties:
-        traqMessageId:
+        id:
           type: string
           format: uuid
           description: 原本となる traQ メッセージの ID
@@ -618,14 +618,23 @@ components:
             $ref: "#/components/schemas/Error"
 
     TraqPublishFailed:
-      description: traQ への投稿に失敗したか、投稿の成立を確認できなかった
+      description: >-
+        traQ が投稿を拒否した場合は TRAQ_PUBLISH_FAILED を返す。
+        タイムアウトなどで投稿の成否を確認できなかった場合は TRAQ_PUBLISH_UNCONFIRMED を返す。
+        成否不明の場合、クライアントは自動再送せず、再投稿の前にタイムラインを確認するよう案内する。
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-          example:
-            code: TRAQ_PUBLISH_FAILED
-            message: traQ への投稿を確認できませんでした
+          examples:
+            rejected:
+              value:
+                code: TRAQ_PUBLISH_FAILED
+                message: traQ に投稿できませんでした。
+            unconfirmed:
+              value:
+                code: TRAQ_PUBLISH_UNCONFIRMED
+                message: 投稿結果を確認できませんでした。再投稿の前にタイムラインを確認してください。
 
 tags:
   - name: Prompts
