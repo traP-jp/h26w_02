@@ -37,6 +37,7 @@ paths:
         - Prompts
       operationId: listPrompts
       summary: お題を新着順で取得
+      description: 投稿時刻の降順。同時刻なら ID の降順。
       parameters:
         -
           $ref: "#/components/parameters/From"
@@ -101,6 +102,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Prompt"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/PromptNotFound"
         "500":
@@ -116,7 +119,7 @@ paths:
         - Jokes
       operationId: listPromptJokes
       summary: お題に対するボケを新着順で取得
-      description: お題にまだボケがない場合は 200 で空の items を返す
+      description: 投稿時刻の降順。同時刻なら ID の降順。お題にまだボケがない場合は 200 で空の items を返す。
       parameters:
         -
           $ref: "#/components/parameters/From"
@@ -176,6 +179,7 @@ paths:
         - Jokes
       operationId: listJokes
       summary: タイムライン用のボケを新着順で取得する
+      description: 投稿時刻の降順。同時刻なら ID の降順。
       parameters:
         -
           $ref: "#/components/parameters/Limit"
@@ -212,7 +216,11 @@ paths:
         -
           name: type
           in: query
-          description: 検索対象。スタンプ数の下限やスタンプ数順を指定する場合は joke が必要。
+          description: >-
+            検索対象。minWStampCount、minTotalStampCount、sort=wStampCount、
+            sort=totalStampCount のいずれかを指定する場合は type=joke を明示する。
+            type が省略されているか joke 以外の場合は、HTTP 400 と
+            code が TYPE_JOKE_REQUIRED のエラーを返す。
           schema:
             type: string
             enum:
@@ -237,7 +245,7 @@ paths:
         -
           name: sort
           in: query
-          description: スタンプ数順は降順。同数なら新着順。投稿時刻も同じ場合は ID の降順。
+          description: newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
           schema:
             type: string
             enum:
@@ -275,7 +283,7 @@ paths:
         -
           name: metric
           in: query
-          description: "w は :w: の個数、total は全スタンプの個数で降順。同数なら新着順。"
+          description: "w は :w: の個数、total は全スタンプの個数で降順。同数なら投稿時刻の降順。同時刻なら ID の降順。"
           schema:
             type: string
             enum:
@@ -307,7 +315,8 @@ components:
       schema:
         type: string
         format: uuid
-      description: boQete のお題 ID
+      description: boQete のお題 ID。UUID の形式が不正な場合は HTTP 400、有効な UUID に対応するお題が存在しない場合は HTTP 404。
+
     From:
       name: from
       in: query
@@ -315,6 +324,7 @@ components:
       schema:
         type: string
         format: date-time
+
     Limit:
       name: limit
       in: query
@@ -324,28 +334,19 @@ components:
         minimum: 1
         maximum: 100
         default: 10
+
     Cursor:
       name: cursor
       in: query
-      description: 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。
+      description: >-
+        前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。
+        カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、
+        スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
       schema:
         type: string
         minLength: 1
+
   schemas:
-    PostItem:
-      type: object
-      required:
-        - id
-        - prompt
-        - boke
-      properties:
-        id:
-          type: string
-          format: uuid
-        prompt:
-          type: string
-        boke:
-          type: string
     Prompt:
       type: object
       required:
@@ -395,6 +396,7 @@ components:
             - sent
             - failed
           description: traQ への転送状態。traQ から取り込んだ投稿は sent。
+
     Joke:
       type: object
       required:
@@ -461,6 +463,7 @@ components:
             - sent
             - failed
           description: traQ への転送状態。traQ から取り込んだ投稿は sent。
+
     CreatePrompt:
       type: object
       description: 本文と画像の少なくとも一方を指定する。空白だけの本文は空として扱う。
@@ -473,6 +476,7 @@ components:
         anonymous:
           type: boolean
           default: true
+
     CreateJoke:
       type: object
       required:
@@ -485,6 +489,7 @@ components:
         anonymous:
           type: boolean
           default: true
+
     PromptPage:
       type: object
       required:
@@ -498,6 +503,7 @@ components:
         nextCursor:
           type: string
           nullable: true
+
     JokePage:
       type: object
       required:
@@ -511,6 +517,7 @@ components:
         nextCursor:
           type: string
           nullable: true
+
     SearchPage:
       type: object
       required:
@@ -533,6 +540,7 @@ components:
         nextCursor:
           type: string
           nullable: true
+
     PromptHit:
       type: object
       required:
@@ -557,6 +565,7 @@ components:
             - joke
         joke:
           $ref: "#/components/schemas/Joke"
+
     Error:
       type: object
       required:
@@ -569,6 +578,7 @@ components:
           type: string
         field:
           type: string
+
   responses:
     Conflict:
       description: リクエストが現在の状態と競合した
@@ -579,6 +589,7 @@ components:
             properties:
               message:
                 type: string
+
     BadRequest:
       description: 入力や検索条件が不正
       content:
@@ -596,18 +607,21 @@ components:
                 code: INVALID_BODY
                 message: 本文を入力してください。
                 field: body
+
     Unauthorized:
       description: ログインが必要
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+
     Forbidden:
       description: 操作する権限がない
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+
     PromptNotFound:
       description: 指定のお題が存在しない
       content:
