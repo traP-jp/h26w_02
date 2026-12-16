@@ -1,0 +1,7 @@
+{
+  "[vue][typescript][javascript][css][html][json][jsonc]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": true,
+    "editor.formatOnSaveMode": "file"
+  }
+}
