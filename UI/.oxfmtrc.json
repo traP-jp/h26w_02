@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "quoteProps": "as-needed",
+  "jsxSingleQuote": false,
+  "trailingComma": "none",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "arrowParens": "avoid",
+  "proseWrap": "preserve",
+  "htmlWhitespaceSensitivity": "css",
+  "vueIndentScriptAndStyle": false,
+  "endOfLine": "lf",
+  "ignorePatterns": ["coverage/", "dist/", "*.schema.json"],
+  "sortImports": {
+    "customGroups": [
+      {
+        "groupName": "trap",
+        "elementNamePattern": ["@traptitech/**"]
+      },
+      {
+        "groupName": "vue",
+        "elementNamePattern": ["vue*", "@vue/**"]
+      }
+    ],
+    "internalPattern": ["/@/", "@/"],
+    "groups": [
+      "builtin",
+      "trap",
+      "vue",
+      "external",
+      "internal",
+      ["parent", "sibling", "index"],
+      "unknown"
+    ],
+    "newlinesBetween": true
+  }
+}
