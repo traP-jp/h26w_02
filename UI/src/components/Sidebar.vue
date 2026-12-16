@@ -1,8 +1,10 @@
 <script setup lang="ts">
 const menus = [
-  { label: 'post', to: '/' },
-  { label: 'test', to: '/hello' }
-  //{label: "odai",to: "/odai"}
+    { label: '投稿を見る', to: '/' },
+    //{ label: 'test', to: '/hello' }
+    {label: "お題一覧",to: "/odai"},
+    {label: "ランキング",to: "/ranking"},
+
 ]
 </script>
 
@@ -10,7 +12,7 @@ const menus = [
   <aside class="sidebar">
     <div>(ここにいい感じのロゴを配置)</div>
     <ul>
-      <li v-for="value in menus" :key="value.to">
+      <li v-for="value in menus" :key="value.to" class="sidebar-item">
         <RouterLink :to="value.to">{{ value.label }}</RouterLink>
       </li>
     </ul>
@@ -21,7 +23,34 @@ const menus = [
 .sidebar {
   width: 22%;
   height: 100dvh;
-  background: #f5f5f5;
+  background: var(--yellow);
   padding: 20px;
+}
+
+.sidebar-item {
+    list-style: none;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    margin-left: 10px;
+    border-radius: 8px;
+    transition: box-shadow 0.2s;
+}
+
+.sidebar-item a {
+    display: block;
+    text-decoration: none;
+    font-size:20px;
+    font-weight: bold;
+    padding: 16px 12px 16px 24px;
+    color: inherit;
+}
+
+.sidebar-item:hover {
+    box-shadow:  0 4px 12px rgba(0, 0, 0, 0.15);
+    background:var(--yellow-shadow);
+}
+
+.sidebar ul {
+  padding-left: 0;
 }
 </style>
