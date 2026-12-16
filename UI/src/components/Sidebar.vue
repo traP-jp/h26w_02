@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const menus = [
-  { label: "post", to: "/" },
-  { label: "test", to: "/hello" },
+  { label: 'post', to: '/' },
+  { label: 'test', to: '/hello' }
   //{label: "odai",to: "/odai"}
-];
+]
 </script>
 
 <template>

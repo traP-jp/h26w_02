@@ -1,7 +1,8 @@
 <script setup lang="ts">
 //import { ref } from 'vue'
-import { RouterView } from "vue-router";
-import Sidebar from "./components/Sidebar.vue";
+import { RouterView } from 'vue-router'
+
+import Sidebar from './components/Sidebar.vue'
 </script>
 
 <style scoped>
