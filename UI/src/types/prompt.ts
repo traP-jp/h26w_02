@@ -1,4 +1,6 @@
+import type { message } from "./message";
+
 export type prompt = {
-  id: number
-  content: string
+  id: number;
+  message: message;
 }

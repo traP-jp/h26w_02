@@ -1,5 +1,9 @@
+import type { message } from "./message";
+
 export type joke = {
-  id: number
-  promptId: number
-  content: string
+    id:string;
+    prompt:string;
+    message:message;
+    wStampCount:number;
+    totalStampCount:number;
 }

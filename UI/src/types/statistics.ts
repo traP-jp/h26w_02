@@ -13,7 +13,6 @@ export type SearchParams = {
   sort?: SearchSort
 }
 
-// ※ レスポンスの形はバックエンドの openapi.yaml に合わせて調整してください
 export type SearchResponse = {
   prompts: prompt[]
   jokes: joke[]

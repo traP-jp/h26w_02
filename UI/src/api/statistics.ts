@@ -1,10 +1,11 @@
-import type { SearchParams, SearchResponse } from '../types/search'
+import type { SearchParams, SearchResponse } from '../types/statistics'
+import type { joke } from '../types/joke'
 import { apiGet } from './client'
 
 export async function search(
-  query: SearchParams,
-  options?: { signal?: AbortSignal }
-): Promise<SearchResponse> {
+    query: SearchParams,
+    options?: { signal?: AbortSignal }
+  ): Promise<SearchResponse> {
   const params = new URLSearchParams()
 
   if (query.q !== undefined && query.q !== '') {
@@ -27,4 +28,8 @@ export async function search(
   const path = queryString ? `/search?${queryString}` : '/search'
 
   return apiGet<SearchResponse>(path, options)
+}
+
+export async function getRanking(): Promise<joke[]> {
+  return apiGet<joke[]>(`/rankings`)
 }
