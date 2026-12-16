@@ -1,4 +1,4 @@
 export type prompt = {
-    id: number;
-    content: string;
+  id: number
+  content: string
 }

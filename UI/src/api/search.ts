@@ -1,5 +1,5 @@
-import { apiGet } from './client'
 import type { SearchParams, SearchResponse } from '../types/search'
+import { apiGet } from './client'
 
 export async function search(
   query: SearchParams,

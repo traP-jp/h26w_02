@@ -1,5 +1,5 @@
-import { apiGet } from './client';
+import { apiGet } from './client'
 
 export async function getHealth(): Promise<{ status: string }> {
-    return apiGet<{ status: string }>('/health');
+  return apiGet<{ status: string }>('/health')
 }
