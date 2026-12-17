@@ -1,5 +1,5 @@
 const BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api'
 ).replace(/\/$/, '')
 
 export class ApiError extends Error {
@@ -31,7 +31,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const url = `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
 
   const headers = new Headers(init.headers)
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  if (
+    init.body !== undefined &&
+    !(init.body instanceof FormData) &&
+    !headers.has('Content-Type')
+    ){
     headers.set('Content-Type', 'application/json')
   }
 
@@ -68,11 +72,18 @@ export function apiPost<T, B = unknown>(
   body?: B,
   options?: RequestOptions
 ): Promise<T> {
-  return request<T>(path, {
-    method: 'POST',
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    ...options
-  })
+    const serializedBody = 
+        body === undefined
+            ? undefined
+            : body instanceof FormData
+                ? body
+                : JSON.stringify(body)
+
+    return request<T>(path, {
+        method: 'POST',
+        body: serializedBody,
+        ...options
+    })
 }
 
 export function apiPut<T, B = unknown>(

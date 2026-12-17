@@ -14,6 +14,6 @@ export type SearchParams = {
 }
 
 export type SearchResponse = {
-  prompts: prompt[]
-  jokes: joke[]
+  items: Array<{ type: 'prompt'; prompt: prompt } | { type: 'joke'; joke: joke }>;
+  nextCursor: string | null
 }

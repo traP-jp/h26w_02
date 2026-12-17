@@ -14,7 +14,7 @@ export function usePrompts() {
     error.value = null
 
     try {
-      items.value = await getPrompts()
+      items.value = await getPrompts().then((response) => response.items)
     } catch (e) {
       if (e instanceof ApiError) {
         error.value = e.message

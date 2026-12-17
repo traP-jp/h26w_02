@@ -1,9 +1,9 @@
 export type message = {
     id:string;
     content:string;
-    imageUrl:string
-    author:author;
-    createdAt:string
+    imageUrl:string|null;
+    author:author|null;
+    createdAt:string;
 }
 
 export type author ={
