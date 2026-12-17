@@ -4,6 +4,7 @@ import HelloWorld from '../components/HelloWorld.vue'
 import PostBoke from '../components/PostJokeMock.vue'
 import PostOdai from '../components/PostPromptMock.vue'
 import ViewPosts from '../components/ViewPosts.vue'
+import Serch from '../components/Serch.vue'
 //import OdaiPage from '../views/GrammarPage.vue'
 
 const routes = [
@@ -12,7 +13,9 @@ const routes = [
   { path: '/odai', component: HelloWorld },
   { path: '/odai/post', component: PostOdai },
   { path: '/boke', component: HelloWorld },
-  { path: '/boke/post', component: PostBoke }
+  { path: '/boke/post', component: PostBoke },
+  { path: '/search', component: Serch },
+
   //{ path: '/odai', component: OdaiPage },
 ]
 
