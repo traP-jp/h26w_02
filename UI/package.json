@@ -12,6 +12,7 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
+    "@traptitech/traq-markdown-it": "7.1.2",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"
   },
