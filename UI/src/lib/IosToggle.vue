@@ -57,7 +57,7 @@ defineProps({
 
 /* 丸いツマミ部分 */
 .ios-toggle__slider::before {
-  content: "";
+  content: '';
   position: absolute;
   height: 27px;
   width: 27px;
@@ -65,7 +65,9 @@ defineProps({
   bottom: 2px;
   background-color: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 3px 1px rgba(0, 0, 0, 0.06);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 

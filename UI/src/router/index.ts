@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import HelloWorld from '../components/HelloWorld.vue'
-import ViewPosts from '../components/ViewPosts.vue'
-import PostOdai from '../components/PostPromptMock.vue'
 import PostBoke from '../components/PostJokeMock.vue'
+import PostOdai from '../components/PostPromptMock.vue'
+import ViewPosts from '../components/ViewPosts.vue'
 //import OdaiPage from '../views/GrammarPage.vue'
 
 const routes = [
@@ -12,7 +12,7 @@ const routes = [
   { path: '/odai', component: HelloWorld },
   { path: '/odai/post', component: PostOdai },
   { path: '/boke', component: HelloWorld },
-  { path: '/boke/post', component: PostBoke },
+  { path: '/boke/post', component: PostBoke }
   //{ path: '/odai', component: OdaiPage },
 ]
 
