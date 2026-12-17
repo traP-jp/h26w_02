@@ -204,34 +204,89 @@ paths:
   /search:
     get:
       tags:
+      - Prompts
       - Jokes
       - Explore
       operationId: search
-      summary: 本文とスタンプ数で検索
-      description: 指定した条件はすべて満たす必要がある。q なしでスタンプ数だけの絞り込みも可能。0 件の場合は 200 で空の items を返す。
+      summary: お題とボケの本文を横断検索
+      description: お題とボケそれぞれの本文を部分一致で検索し、投稿時刻の降順でまとめて返す。同時刻なら ID の降順。0 件の場合は 200 で空の items を返す。
       parameters:
         -
           name: q
           in: query
-          description: 本文の部分一致。省略可能。 type=all ではお題とボケそれぞれの本文を検索する。
+          required: true
+          description: 本文の部分一致。
           schema:
             type: string
             minLength: 1
         -
-          name: type
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchPage"
+              example:
+                items: []
+                nextCursor: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /search/prompts:
+    get:
+      tags:
+      - Prompts
+      - Explore
+      operationId: searchPrompts
+      summary: お題を検索
+      description: 指定した条件はすべて満たす必要がある。投稿時刻の降順。同時刻なら ID の降順。0 件の場合は 200 で空の items を返す。
+      parameters:
+        -
+          $ref: "#/components/parameters/SearchQuery"
+        -
+          $ref: "#/components/parameters/AuthorId"
+        -
+          $ref: "#/components/parameters/Limit"
+        -
+          $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromptPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /search/jokes:
+    get:
+      tags:
+      - Jokes
+      - Explore
+      operationId: searchJokes
+      summary: ボケを検索
+      description: 指定した条件はすべて満たす必要がある。本文と投稿者の検索はボケ自身を対象とする。0 件の場合は 200 で空の items を返す。
+      parameters:
+        -
+          $ref: "#/components/parameters/SearchQuery"
+        -
+          $ref: "#/components/parameters/AuthorId"
+        -
+          name: promptId
           in: query
-          description: >-
-            検索対象。minWStampCount、minTotalStampCount、sort=wStampCount、
-            sort=totalStampCount のいずれかを指定する場合は type=joke を明示する。
-            type が省略されているか joke 以外の場合は、HTTP 400 と
-            code が TYPE_JOKE_REQUIRED のエラーを返す。
+          description: 指定した boQete のお題 ID に対するボケに絞る。省略時はお題で絞り込まない。存在しないお題 ID の場合は結果 0 件を返す。
           schema:
             type: string
-            enum:
-              - all
-              - prompt
-              - joke
-            default: all
+            format: uuid
         -
           name: minWStampCount
           in: query
@@ -267,10 +322,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SearchPage"
-              example:
-                items: []
-                nextCursor: null
+                $ref: "#/components/schemas/JokePage"
         "400":
           $ref: "#/components/responses/BadRequest"
         "500":
@@ -328,6 +380,22 @@ components:
       schema:
         type: string
         format: date-time
+
+    SearchQuery:
+      name: q
+      in: query
+      description: 本文の部分一致。省略時は本文で絞り込まない。
+      schema:
+        type: string
+        minLength: 1
+
+    AuthorId:
+      name: authorId
+      in: query
+      description: 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。
+      schema:
+        type: string
+        format: uuid
 
     Limit:
       name: limit
