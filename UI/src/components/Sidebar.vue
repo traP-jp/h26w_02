@@ -3,7 +3,9 @@ const menus = [
   { label: '投稿を見る', to: '/' },
   //{ label: 'test', to: '/hello' }
   { label: 'お題一覧', to: '/odai' },
-  { label: 'ランキング', to: '/ranking' }
+  { label: 'ランキング', to: '/ranking' },
+  { label: 'test:お題を投稿する', to: '/odai/post' },
+  { label: 'test:ボケを投稿する', to: '/boke/post' }
 ]
 </script>
 
