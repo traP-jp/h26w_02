@@ -4,13 +4,20 @@
 package api
 
 import (
+	"bytes"
+	"compress/flate"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/labstack/echo/v5"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -456,31 +463,31 @@ func (t *SearchPage_Items_Item) UnmarshalJSON(b []byte) error {
 type ServerInterface interface {
 	// GetHealth 稼働状態の確認
 	// (GET /health)
-	GetHealth(ctx echo.Context) error
+	GetHealth(ctx *echo.Context) error
 	// ListJokes タイムライン用のボケを新着順で取得する
 	// (GET /jokes)
-	ListJokes(ctx echo.Context, params ListJokesParams) error
+	ListJokes(ctx *echo.Context, params ListJokesParams) error
 	// ListPrompts お題を新着順で取得
 	// (GET /prompts)
-	ListPrompts(ctx echo.Context, params ListPromptsParams) error
+	ListPrompts(ctx *echo.Context, params ListPromptsParams) error
 	// CreatePrompt お題を投稿
 	// (POST /prompts)
-	CreatePrompt(ctx echo.Context) error
+	CreatePrompt(ctx *echo.Context) error
 	// GetPrompt お題を 1 件取得
 	// (GET /prompts/{promptId})
-	GetPrompt(ctx echo.Context, promptId PromptId) error
+	GetPrompt(ctx *echo.Context, promptId PromptId) error
 	// ListPromptJokes お題に対するボケを新着順で取得
 	// (GET /prompts/{promptId}/jokes)
-	ListPromptJokes(ctx echo.Context, promptId PromptId, params ListPromptJokesParams) error
+	ListPromptJokes(ctx *echo.Context, promptId PromptId, params ListPromptJokesParams) error
 	// CreateJoke お題にボケる
 	// (POST /prompts/{promptId}/jokes)
-	CreateJoke(ctx echo.Context, promptId PromptId) error
+	CreateJoke(ctx *echo.Context, promptId PromptId) error
 	// ListRankings 全期間のボケのランキングを取得する
 	// (GET /rankings)
-	ListRankings(ctx echo.Context, params ListRankingsParams) error
+	ListRankings(ctx *echo.Context, params ListRankingsParams) error
 	// Search 本文とスタンプ数で検索
 	// (GET /search)
-	Search(ctx echo.Context, params SearchParams) error
+	Search(ctx *echo.Context, params SearchParams) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -489,7 +496,7 @@ type ServerInterfaceWrapper struct {
 }
 
 // GetHealth converts echo context to params.
-func (w *ServerInterfaceWrapper) GetHealth(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) GetHealth(ctx *echo.Context) error {
 	var err error
 
 	// Invoke the callback with all the unmarshaled arguments
@@ -498,7 +505,7 @@ func (w *ServerInterfaceWrapper) GetHealth(ctx echo.Context) error {
 }
 
 // ListJokes converts echo context to params.
-func (w *ServerInterfaceWrapper) ListJokes(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) ListJokes(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
@@ -523,7 +530,7 @@ func (w *ServerInterfaceWrapper) ListJokes(ctx echo.Context) error {
 }
 
 // ListPrompts converts echo context to params.
-func (w *ServerInterfaceWrapper) ListPrompts(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) ListPrompts(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
@@ -555,7 +562,7 @@ func (w *ServerInterfaceWrapper) ListPrompts(ctx echo.Context) error {
 }
 
 // CreatePrompt converts echo context to params.
-func (w *ServerInterfaceWrapper) CreatePrompt(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) CreatePrompt(ctx *echo.Context) error {
 	var err error
 
 	// Invoke the callback with all the unmarshaled arguments
@@ -564,7 +571,7 @@ func (w *ServerInterfaceWrapper) CreatePrompt(ctx echo.Context) error {
 }
 
 // GetPrompt converts echo context to params.
-func (w *ServerInterfaceWrapper) GetPrompt(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) GetPrompt(ctx *echo.Context) error {
 	var err error
 	// ------------- Path parameter "promptId" -------------
 	var promptId PromptId
@@ -580,7 +587,7 @@ func (w *ServerInterfaceWrapper) GetPrompt(ctx echo.Context) error {
 }
 
 // ListPromptJokes converts echo context to params.
-func (w *ServerInterfaceWrapper) ListPromptJokes(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) ListPromptJokes(ctx *echo.Context) error {
 	var err error
 	// ------------- Path parameter "promptId" -------------
 	var promptId PromptId
@@ -619,7 +626,7 @@ func (w *ServerInterfaceWrapper) ListPromptJokes(ctx echo.Context) error {
 }
 
 // CreateJoke converts echo context to params.
-func (w *ServerInterfaceWrapper) CreateJoke(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) CreateJoke(ctx *echo.Context) error {
 	var err error
 	// ------------- Path parameter "promptId" -------------
 	var promptId PromptId
@@ -635,7 +642,7 @@ func (w *ServerInterfaceWrapper) CreateJoke(ctx echo.Context) error {
 }
 
 // ListRankings converts echo context to params.
-func (w *ServerInterfaceWrapper) ListRankings(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) ListRankings(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
@@ -667,7 +674,7 @@ func (w *ServerInterfaceWrapper) ListRankings(ctx echo.Context) error {
 }
 
 // Search converts echo context to params.
-func (w *ServerInterfaceWrapper) Search(ctx echo.Context) error {
+func (w *ServerInterfaceWrapper) Search(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
@@ -730,15 +737,15 @@ func (w *ServerInterfaceWrapper) Search(ctx echo.Context) error {
 // are present on both echo.Echo and echo.Group, since we want to allow using
 // either of them for path registration
 type EchoRouter interface {
-	CONNECT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	HEAD(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	OPTIONS(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
-	TRACE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
+	CONNECT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	DELETE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	GET(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	HEAD(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	OPTIONS(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	PATCH(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	POST(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	PUT(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
+	TRACE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) echo.RouteInfo
 }
 
 // RegisterHandlersOptions configures RegisterHandlersWithOptions.
@@ -783,4 +790,158 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/search", wrapper.Search, options.OperationMiddlewares["search"]...)
 	router.GET(options.BaseURL+"/rankings", wrapper.ListRankings, options.OperationMiddlewares["listRankings"]...)
 
+}
+
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
+var swaggerSpec = []string{
+	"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",
+}
+
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
+func decodeSpec() ([]byte, error) {
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cache of the decoded OpenAPI spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
+	}
+}
+
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
+	}
+
+	return res
+}
+
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
+		}
+		return getSpec()
+	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }
