@@ -1,11 +1,11 @@
-import type { SearchParams, SearchResponse } from '../types/statistics'
 import type { jokeResponse } from '../types/joke'
+import type { SearchParams, SearchResponse } from '../types/statistics'
 import { apiGet } from './client'
 
 export async function search(
-    query: SearchParams,
-    options?: { signal?: AbortSignal }
-  ): Promise<SearchResponse> {
+  query: SearchParams,
+  options?: { signal?: AbortSignal }
+): Promise<SearchResponse> {
   const params = new URLSearchParams()
 
   if (query.q !== undefined && query.q !== '') {

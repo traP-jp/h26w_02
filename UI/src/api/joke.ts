@@ -1,4 +1,4 @@
-import type { joke,jokeResponse,createJokeRequest } from '../types/joke'
+import type { joke, jokeResponse, createJokeRequest } from '../types/joke'
 import { apiGet, apiPost } from './client'
 
 export async function getJoke(promptId: string): Promise<jokeResponse> {
@@ -9,7 +9,8 @@ export async function getAllJokes(): Promise<jokeResponse> {
   return apiGet<jokeResponse>(`/jokes`)
 }
 
-export async function postJoke( promptId: string,
+export async function postJoke(
+  promptId: string,
   request: createJokeRequest
 ): Promise<joke> {
   return apiPost<joke, createJokeRequest>(`/prompts/${promptId}/jokes`, request)

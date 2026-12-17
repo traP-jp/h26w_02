@@ -35,7 +35,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     init.body !== undefined &&
     !(init.body instanceof FormData) &&
     !headers.has('Content-Type')
-    ){
+  ) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -72,18 +72,18 @@ export function apiPost<T, B = unknown>(
   body?: B,
   options?: RequestOptions
 ): Promise<T> {
-    const serializedBody = 
-        body === undefined
-            ? undefined
-            : body instanceof FormData
-                ? body
-                : JSON.stringify(body)
+  const serializedBody =
+    body === undefined
+      ? undefined
+      : body instanceof FormData
+        ? body
+        : JSON.stringify(body)
 
-    return request<T>(path, {
-        method: 'POST',
-        body: serializedBody,
-        ...options
-    })
+  return request<T>(path, {
+    method: 'POST',
+    body: serializedBody,
+    ...options
+  })
 }
 
 export function apiPut<T, B = unknown>(
