@@ -10,7 +10,7 @@ import ViewOdai from '../components/ViewOdai.vue'
 const routes = [
   { path: '/', component: ViewPosts },
   { path: '/hello', component: HelloWorld },
-  { path: '/odai', component: HelloWorld },
+  { path: '/odai', component: ViewOdai },
   { path: '/odai/post', component: PostOdai },
   { path: '/boke', component: HelloWorld },
   { path: '/boke/post', component: PostBoke }
