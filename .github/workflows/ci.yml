@@ -50,4 +50,8 @@ jobs:
       - name: Check generated OpenAPI code
         run: |
           go generate ./...
-          git diff --exit-code -- api/openapi.gen.go
+          git diff --exit-code -- internal/api/openapi.gen.go
+      - name: Check Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build backend Docker image
+        run: docker compose build backend

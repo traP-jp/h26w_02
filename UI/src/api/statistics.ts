@@ -1,4 +1,5 @@
-import type { SearchParams, SearchResponse } from '../types/search'
+import type { jokeResponse } from '../types/joke'
+import type { SearchParams, SearchResponse } from '../types/statistics'
 import { apiGet } from './client'
 
 export async function search(
@@ -27,4 +28,8 @@ export async function search(
   const path = queryString ? `/search?${queryString}` : '/search'
 
   return apiGet<SearchResponse>(path, options)
+}
+
+export async function getRanking(): Promise<jokeResponse> {
+  return apiGet<jokeResponse>(`/rankings`)
 }

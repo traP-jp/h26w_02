@@ -1,5 +1,0 @@
-package: api
-generate:
-  models: true
-  echo-server: true
-output: api/openapi.gen.go

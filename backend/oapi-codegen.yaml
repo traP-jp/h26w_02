@@ -1,0 +1,6 @@
+package: api
+generate:
+  models: true
+  echo5-server: true
+  embedded-spec: true
+output: internal/api/openapi.gen.go
