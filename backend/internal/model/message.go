@@ -13,5 +13,5 @@ type Message struct {
 	AuthorID  *uuid.UUID `gorm:"type:char(36)"`
 	CreatedAt time.Time  `gorm:"type:datetime(6);not null;index;autoCreateTime:false"`
 
-	Author *User `gorm:"foreignKey:AuthorID"`
+	Author *User `gorm:"foreignKey:AuthorID;constraint:OnDelete:SET NULL"`
 }

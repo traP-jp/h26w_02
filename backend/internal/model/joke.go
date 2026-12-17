@@ -9,6 +9,6 @@ type Joke struct {
 	WStampCount     uint32    `gorm:"not null;default:0;index"`
 	TotalStampCount uint32    `gorm:"not null;default:0;index;check:w_stamp_count <= total_stamp_count"`
 
-	Prompt  Prompt  `gorm:"foreignKey:PromptID"`
-	Message Message `gorm:"foreignKey:MessageID"`
+	Prompt  Prompt  `gorm:"foreignKey:PromptID;constraint:OnDelete:RESTRICT"`
+	Message Message `gorm:"foreignKey:MessageID;constraint:OnDelete:RESTRICT"`
 }
