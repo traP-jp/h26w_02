@@ -12,6 +12,7 @@ import (
 )
 
 func main() {
+	// database の準備
 	dsn := os.Getenv("DB_DSN")
 	if dsn == "" {
 		log.Fatal("DB_DSN is required")
@@ -22,10 +23,12 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// migration
 	if err := migration.Migrate(db); err != nil {
 		log.Fatal(err)
 	}
 
+	// Echo の起動
 	e := echo.New()
 
 	e.Use(middleware.RequestLogger())
