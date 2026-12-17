@@ -3,12 +3,29 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+	"github.com/traP-jp/h26w_02/backend/internal/database"
+	"github.com/traP-jp/h26w_02/backend/internal/migration"
 )
 
 func main() {
+	dsn := os.Getenv("DB_DSN")
+	if dsn == "" {
+		log.Fatal("DB_DSN is required")
+	}
+
+	db, err := database.Open(dsn)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := migration.Migrate(db); err != nil {
+		log.Fatal(err)
+	}
+
 	e := echo.New()
 
 	e.Use(middleware.RequestLogger())
