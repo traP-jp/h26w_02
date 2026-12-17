@@ -3,8 +3,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HelloWorld from '../components/HelloWorld.vue'
 import PostBoke from '../components/PostJokeMock.vue'
 import PostOdai from '../components/PostPromptMock.vue'
-import ViewPosts from '../components/ViewPosts.vue'
 import ViewOdai from '../components/ViewOdai.vue'
+import ViewPosts from '../components/ViewPosts.vue'
 //import OdaiPage from '../views/GrammarPage.vue'
 
 const routes = [

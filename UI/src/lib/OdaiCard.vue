@@ -51,7 +51,6 @@ function formatDate(iso: string) {
     <div v-if="isLoading">読み込み中...</div>
     <div v-else-if="error">{{ error }}</div>
     <div v-else-if="odai" class="odai">
-
       <div class="odai-header">
         <div v-if="odai.message.author" class="author">
           <img
@@ -95,7 +94,6 @@ function formatDate(iso: string) {
           ボケる
         </button>
       </div>
-
     </div>
   </article>
 </template>
@@ -141,7 +139,7 @@ function formatDate(iso: string) {
 .name-container {
   display: flex;
   align-items: baseline;
-  gap: .3rem;
+  gap: 0.3rem;
 }
 
 .display-name {
@@ -160,7 +158,7 @@ function formatDate(iso: string) {
 .odai-contents {
   display: flex;
   flex-direction: column;
-  gap: .7rem;
+  gap: 0.7rem;
 }
 
 .odai-body {
@@ -170,7 +168,7 @@ function formatDate(iso: string) {
 
 .odai-image {
   max-width: 100%;
-  border-radius: .5rem;
+  border-radius: 0.5rem;
 }
 
 .odai-footer {
@@ -189,7 +187,7 @@ function formatDate(iso: string) {
   height: 3rem;
   padding: 0 1.5rem;
   border: none;
-  border-radius: .5rem;
+  border-radius: 0.5rem;
   background: #f4b440;
   color: #000;
   font: inherit;
