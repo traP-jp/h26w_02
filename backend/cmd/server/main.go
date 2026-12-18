@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,10 +13,30 @@ import (
 )
 
 func main() {
+	// Echo の起動
+	e := echo.New()
+
 	// database の準備
 	dsn := os.Getenv("DB_DSN")
 	if dsn == "" {
-		log.Fatal("DB_DSN is required")
+		user := os.Getenv("NS_MARIADB_USER")
+		password := os.Getenv("NS_MARIADB_PASSWORD")
+		host := os.Getenv("NS_MARIADB_HOSTNAME")
+		port := os.Getenv("NS_MARIADB_PORT")
+		dbName := os.Getenv("NS_MARIADB_DATABASE")
+
+		if user == "" || host == "" || port == "" || dbName == "" {
+			log.Fatal("DB_DSN or NS_MARIADB_* environment variables are required")
+		}
+
+		dsn = fmt.Sprintf(
+			"%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Asia%%2FTokyo",
+			user,
+			password,
+			host,
+			port,
+			dbName,
+		)
 	}
 
 	db, err := database.Open(dsn)
@@ -27,9 +48,6 @@ func main() {
 	if err := migration.Migrate(db); err != nil {
 		log.Fatal(err)
 	}
-
-	// Echo の起動
-	e := echo.New()
 
 	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
