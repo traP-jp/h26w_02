@@ -1,8 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import ViewHealth from '../components/Health.vue'
 import HelloWorld from '../components/HelloWorld.vue'
 import PostBoke from '../components/PostJokeMock.vue'
 import PostOdai from '../components/PostPromptMock.vue'
+import Ranking from '../components/Ranking.vue'
 import Serch from '../components/Serch.vue'
 import ViewOdai from '../components/ViewOdai.vue'
 import ViewPosts from '../components/ViewPosts.vue'
@@ -15,7 +17,9 @@ const routes = [
   { path: '/odai/post', component: PostOdai },
   { path: '/boke', component: HelloWorld },
   { path: '/boke/post', component: PostBoke },
-  { path: '/search', component: Serch }
+  { path: '/search', component: Serch },
+  { path: '/health', component: ViewHealth },
+  { path: '/ranking', component: Ranking }
 
   //{ path: '/odai', component: OdaiPage },
 ]
