@@ -403,11 +403,11 @@ func paginate[T any](items []T, limit *api.Limit, cursor *api.Cursor) ([]T, *str
 	}
 	offset := 0
 	if cursor != nil {
-		value, err := strconv.ParseUint(*cursor, 10, strconv.IntSize-1)
-		if err != nil {
+		value, err := strconv.Atoi(*cursor)
+		if err != nil || value < 0 || strings.HasPrefix(*cursor, "+") {
 			return nil, nil, invalidQuery("cursor", "Cursor must be a non-negative integer offset.")
 		}
-		offset = int(value)
+		offset = value
 	}
 	start := min(offset, len(items))
 	end := start + min(pageSize, len(items)-start)
