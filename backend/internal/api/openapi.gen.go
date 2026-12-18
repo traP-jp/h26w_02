@@ -85,36 +85,15 @@ func (e ListRankingsParamsMetric) Valid() bool {
 	}
 }
 
-// Defines values for SearchParamsType.
+// Defines values for SearchJokesParamsSort.
 const (
-	SearchParamsTypeAll    SearchParamsType = "all"
-	SearchParamsTypeJoke   SearchParamsType = "joke"
-	SearchParamsTypePrompt SearchParamsType = "prompt"
+	Newest          SearchJokesParamsSort = "newest"
+	TotalStampCount SearchJokesParamsSort = "totalStampCount"
+	WStampCount     SearchJokesParamsSort = "wStampCount"
 )
 
-// Valid indicates whether the value is a known member of the SearchParamsType enum.
-func (e SearchParamsType) Valid() bool {
-	switch e {
-	case SearchParamsTypeAll:
-		return true
-	case SearchParamsTypeJoke:
-		return true
-	case SearchParamsTypePrompt:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SearchParamsSort.
-const (
-	Newest          SearchParamsSort = "newest"
-	TotalStampCount SearchParamsSort = "totalStampCount"
-	WStampCount     SearchParamsSort = "wStampCount"
-)
-
-// Valid indicates whether the value is a known member of the SearchParamsSort enum.
-func (e SearchParamsSort) Valid() bool {
+// Valid indicates whether the value is a known member of the SearchJokesParamsSort enum.
+func (e SearchJokesParamsSort) Valid() bool {
 	switch e {
 	case Newest:
 		return true
@@ -238,6 +217,9 @@ type SearchPage_Items_Item struct {
 	union json.RawMessage
 }
 
+// AuthorId defines model for AuthorId.
+type AuthorId = openapi_types.UUID
+
 // Cursor defines model for Cursor.
 type Cursor = string
 
@@ -249,6 +231,9 @@ type Limit = int
 
 // PromptId defines model for PromptId.
 type PromptId = openapi_types.UUID
+
+// SearchQuery defines model for SearchQuery.
+type SearchQuery = string
 
 // BadRequest defines model for BadRequest.
 type BadRequest = Error
@@ -324,20 +309,8 @@ type ListRankingsParamsMetric string
 
 // SearchParams defines parameters for Search.
 type SearchParams struct {
-	// Q 本文の部分一致。省略可能。 type=all ではお題とボケそれぞれの本文を検索する。
-	Q *string `form:"q,omitempty" json:"q,omitempty"`
-
-	// Type 検索対象。minWStampCount、minTotalStampCount、sort=wStampCount、 sort=totalStampCount のいずれかを指定する場合は type=joke を明示する。 type が省略されているか joke 以外の場合は、HTTP 400 と code が TYPE_JOKE_REQUIRED のエラーを返す。
-	Type *SearchParamsType `form:"type,omitempty" json:"type,omitempty"`
-
-	// MinWStampCount この個数以上の :w: が付いたボケに絞る
-	MinWStampCount *int `form:"minWStampCount,omitempty" json:"minWStampCount,omitempty"`
-
-	// MinTotalStampCount この個数以上のスタンプが付いたボケに絞る
-	MinTotalStampCount *int `form:"minTotalStampCount,omitempty" json:"minTotalStampCount,omitempty"`
-
-	// Sort newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
-	Sort *SearchParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+	// Q 本文の部分一致。
+	Q string `form:"q" json:"q"`
 
 	// Limit 1 ページあたりの最大件数
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -346,11 +319,50 @@ type SearchParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
-// SearchParamsType defines parameters for Search.
-type SearchParamsType string
+// SearchJokesParams defines parameters for SearchJokes.
+type SearchJokesParams struct {
+	// Q 本文の部分一致。省略時は本文で絞り込まない。
+	Q *SearchQuery `form:"q,omitempty" json:"q,omitempty"`
 
-// SearchParamsSort defines parameters for Search.
-type SearchParamsSort string
+	// AuthorId 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。
+	AuthorId *AuthorId `form:"authorId,omitempty" json:"authorId,omitempty"`
+
+	// PromptId 指定した boQete のお題 ID に対するボケに絞る。省略時はお題で絞り込まない。存在しないお題 ID の場合は結果 0 件を返す。
+	PromptId *openapi_types.UUID `form:"promptId,omitempty" json:"promptId,omitempty"`
+
+	// MinWStampCount この個数以上の :w: が付いたボケに絞る
+	MinWStampCount *int `form:"minWStampCount,omitempty" json:"minWStampCount,omitempty"`
+
+	// MinTotalStampCount この個数以上のスタンプが付いたボケに絞る
+	MinTotalStampCount *int `form:"minTotalStampCount,omitempty" json:"minTotalStampCount,omitempty"`
+
+	// Sort newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
+	Sort *SearchJokesParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// SearchJokesParamsSort defines parameters for SearchJokes.
+type SearchJokesParamsSort string
+
+// SearchPromptsParams defines parameters for SearchPrompts.
+type SearchPromptsParams struct {
+	// Q 本文の部分一致。省略時は本文で絞り込まない。
+	Q *SearchQuery `form:"q,omitempty" json:"q,omitempty"`
+
+	// AuthorId 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。
+	AuthorId *AuthorId `form:"authorId,omitempty" json:"authorId,omitempty"`
+
+	// Limit 1 ページあたりの最大件数
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
 
 // CreatePromptMultipartRequestBody defines body for CreatePrompt for multipart/form-data ContentType.
 type CreatePromptMultipartRequestBody = CreatePrompt
@@ -485,9 +497,15 @@ type ServerInterface interface {
 	// ListRankings 全期間のボケのランキングを取得する
 	// (GET /rankings)
 	ListRankings(ctx *echo.Context, params ListRankingsParams) error
-	// Search 本文とスタンプ数で検索
+	// Search お題とボケの本文を横断検索
 	// (GET /search)
 	Search(ctx *echo.Context, params SearchParams) error
+	// SearchJokes ボケを検索
+	// (GET /search/jokes)
+	SearchJokes(ctx *echo.Context, params SearchJokesParams) error
+	// SearchPrompts お題を検索
+	// (GET /search/prompts)
+	SearchPrompts(ctx *echo.Context, params SearchPromptsParams) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -679,6 +697,38 @@ func (w *ServerInterfaceWrapper) Search(ctx *echo.Context) error {
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params SearchParams
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", ctx.QueryParams(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter q: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.Search(ctx, params)
+	return err
+}
+
+// SearchJokes converts echo context to params.
+func (w *ServerInterfaceWrapper) SearchJokes(ctx *echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchJokesParams
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", ctx.QueryParams(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -686,11 +736,18 @@ func (w *ServerInterfaceWrapper) Search(ctx *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter q: %s", err))
 	}
 
-	// ------------- Optional query parameter "type" -------------
+	// ------------- Optional query parameter "authorId" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", ctx.QueryParams(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "authorId", ctx.QueryParams(), &params.AuthorId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter type: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter authorId: %s", err))
+	}
+
+	// ------------- Optional query parameter "promptId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "promptId", ctx.QueryParams(), &params.PromptId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter promptId: %s", err))
 	}
 
 	// ------------- Optional query parameter "minWStampCount" -------------
@@ -729,7 +786,46 @@ func (w *ServerInterfaceWrapper) Search(ctx *echo.Context) error {
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.Search(ctx, params)
+	err = w.Handler.SearchJokes(ctx, params)
+	return err
+}
+
+// SearchPrompts converts echo context to params.
+func (w *ServerInterfaceWrapper) SearchPrompts(ctx *echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchPromptsParams
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", ctx.QueryParams(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter q: %s", err))
+	}
+
+	// ------------- Optional query parameter "authorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "authorId", ctx.QueryParams(), &params.AuthorId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter authorId: %s", err))
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", ctx.QueryParams(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter cursor: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.SearchPrompts(ctx, params)
 	return err
 }
 
@@ -788,6 +884,8 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.POST(options.BaseURL+"/prompts/:promptId/jokes", wrapper.CreateJoke, options.OperationMiddlewares["createJoke"]...)
 	router.GET(options.BaseURL+"/jokes", wrapper.ListJokes, options.OperationMiddlewares["listJokes"]...)
 	router.GET(options.BaseURL+"/search", wrapper.Search, options.OperationMiddlewares["search"]...)
+	router.GET(options.BaseURL+"/search/prompts", wrapper.SearchPrompts, options.OperationMiddlewares["searchPrompts"]...)
+	router.GET(options.BaseURL+"/search/jokes", wrapper.SearchJokes, options.OperationMiddlewares["searchJokes"]...)
 	router.GET(options.BaseURL+"/rankings", wrapper.ListRankings, options.OperationMiddlewares["listRankings"]...)
 
 }
@@ -797,62 +895,63 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"Vzn0E9mXW2hkT2PC+h56Brs5asj15P49AA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
