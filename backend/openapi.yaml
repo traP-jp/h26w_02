@@ -8,6 +8,8 @@ info:
 servers:
   - url: http://localhost:8080/api
     description: 開発環境
+  - url: https://boqete.trap.show/api
+    description: 本番環境
 
 paths:
   /health:
