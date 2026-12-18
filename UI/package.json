@@ -9,10 +9,12 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "fmt": "oxfmt --write",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "generate:api": "npm exec --yes --package=openapi-typescript@7.13.0 -- openapi-typescript ../backend/openapi.yaml -o src/types/openapi.ts"
   },
   "dependencies": {
     "@traptitech/traq-markdown-it": "7.1.2",
+    "naive-ui": "2.45.3",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"
   },
