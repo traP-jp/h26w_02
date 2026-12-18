@@ -24,27 +24,27 @@ function handleSearch() {
 <template>
   <NCard class="serch-card" :bordered="false">
     <NFlex vertical>
-        <NInputGroup class="serch-bar">
-          <NInput
-            v-model:value="serchBody"
-            placeholder="キーワード..."
-            clearable
-            @keydown.enter="handleSerchEnter"
-          />
-          <NButton
-            type="primary"
-            :disabled="!serchBody.trim()"
-            @click="handleSearch"
-          >
-            検索
-          </NButton>
-        </NInputGroup>
-        <NText>人かお題で検索できます</NText>
+      <NInputGroup class="serch-bar">
+        <NInput
+          v-model:value="serchBody"
+          placeholder="キーワード..."
+          clearable
+          @keydown.enter="handleSerchEnter"
+        />
+        <NButton
+          type="primary"
+          :disabled="!serchBody.trim()"
+          @click="handleSearch"
+        >
+          検索
+        </NButton>
+      </NInputGroup>
+      <NText>人かお題で検索できます</NText>
     </NFlex>
     <NFlex vertical>
       <!-- demo -->
       <div v-for="item in searchResults" :key="item.id">
-        <div>{{item.id}}:{{ item.title }}</div>
+        <div>{{ item.id }}:{{ item.title }}</div>
       </div>
     </NFlex>
   </NCard>
