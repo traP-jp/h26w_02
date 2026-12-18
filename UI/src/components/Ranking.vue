@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { RankingMetric } from '../types/statistics'
+
 import { BasiqChoiceGroup, BasiqChoiceGroupItem } from 'basiq-ui'
 import { NCard, NFlex, NH1 } from 'naive-ui'
 
 import { useRanking } from '../composables/useRanking'
+import type { RankingMetric } from '../types/statistics'
 
 const scope = ref<RankingMetric>('w')
 const { items, loading, error, fetchRanking } = useRanking()
@@ -31,16 +32,10 @@ watch(
         loop
         orientation="horizontal"
       >
-        <BasiqChoiceGroupItem
-          value="w"
-          aria-label="w"
-        >
+        <BasiqChoiceGroupItem value="w" aria-label="w">
           :w:
         </BasiqChoiceGroupItem>
-        <BasiqChoiceGroupItem
-          value="total"
-          aria-label="すべての反応"
-        >
+        <BasiqChoiceGroupItem value="total" aria-label="すべての反応">
           All
         </BasiqChoiceGroupItem>
       </BasiqChoiceGroup>
