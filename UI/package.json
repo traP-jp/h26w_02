@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@traptitech/traq-markdown-it": "7.1.2",
+    "basiq-ui": "0.1.0-beta.6",
     "naive-ui": "2.45.3",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"
