@@ -4,6 +4,7 @@ const menus = [
   //{ label: 'test', to: '/hello' }
   { label: 'お題一覧', to: '/odai' },
   { label: 'ランキング', to: '/ranking' },
+  { label: '検索', to: '/search' },
   { label: 'test:お題を投稿する', to: '/odai/post' },
   { label: 'test:ボケを投稿する', to: '/boke/post' }
 ]

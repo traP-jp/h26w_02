@@ -3,8 +3,6 @@ import { ref } from 'vue'
 
 import { NButton, NCard, NFlex, NInput, NModal, NSwitch } from 'naive-ui'
 
-// 親から v-model:show で開閉制御する
-//解説
 const show = defineModel<boolean>('show', { default: false })
 
 const promptText = ref('___')
@@ -15,7 +13,6 @@ function postJoke() {
   if (!jokeBody.value.trim()) return
   console.log({ body: jokeBody.value, anonymous: anonymous.value })
 
-  // 投稿後にリセットしてモーダルを閉じる
   jokeBody.value = ''
   show.value = false
 }
@@ -30,7 +27,6 @@ function postJoke() {
       @close="show = false"
     >
       <NFlex vertical :size="16">
-        <!-- お題エリア -->
         <div>
           <div class="prompt-label">お題</div>
           <div class="prompt-box">
@@ -38,13 +34,11 @@ function postJoke() {
           </div>
         </div>
 
-        <!-- 右寄せの「とくめい」トグル -->
         <NFlex justify="end" align="center" :size="8">
           <span class="anonymous-label">匿名で投稿</span>
           <NSwitch v-model:value="anonymous" />
         </NFlex>
 
-        <!-- ボケ入力欄 -->
         <NInput
           v-model:value="jokeBody"
           type="textarea"
@@ -52,7 +46,6 @@ function postJoke() {
           :autosize="{ minRows: 5, maxRows: 10 }"
         />
 
-        <!-- 投稿ボタン -->
         <NFlex justify="end">
           <NButton
             type="primary"
