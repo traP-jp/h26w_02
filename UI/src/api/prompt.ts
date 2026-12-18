@@ -1,8 +1,8 @@
 import type { prompt, promptResponse, createPostRequest } from '../types/prompt'
 import { apiGet, apiPost } from './client'
 
-export async function getPrompt(promptId: string): Promise<promptResponse> {
-  return apiGet<promptResponse>(`/prompts/${promptId}`)
+export async function getPrompt(promptId: string): Promise<prompt> {
+  return apiGet<prompt>(`/prompts/${promptId}`)
 }
 export async function getPrompts(): Promise<promptResponse> {
   return apiGet<promptResponse>('/prompts')
