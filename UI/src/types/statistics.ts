@@ -1,21 +1,42 @@
 import type { joke } from './joke'
 import type { prompt } from './prompt'
 
-export type SearchTargetType = 'all' | 'prompt' | 'joke'
-
-export type SearchSort = 'totalStampCount' | 'wStampCount' | 'newest'
-
-export type SearchParams = {
-  q?: string
-  type?: SearchTargetType
-  minWStampCount?: number
-  minTotalStampCount?: number
-  sort?: SearchSort
+export type PaginationParams = {
+  limit?: number
+  cursor?: string
 }
 
+export type SearchParams = PaginationParams & {
+  q: string
+}
+
+export type SearchHit =
+  | { type: 'prompt'; prompt: prompt }
+  | { type: 'joke'; joke: joke }
+
 export type SearchResponse = {
-  items: Array<
-    { type: 'prompt'; prompt: prompt } | { type: 'joke'; joke: joke }
-  >
+  items: SearchHit[]
   nextCursor: string | null
+}
+
+export type SearchPromptsParams = PaginationParams & {
+  q?: string
+  authorId?: string
+}
+
+export type SearchJokesSort = 'newest' | 'wStampCount' | 'totalStampCount'
+
+export type SearchJokesParams = PaginationParams & {
+  q?: string
+  authorId?: string
+  promptId?: string
+  minWStampCount?: number
+  minTotalStampCount?: number
+  sort?: SearchJokesSort
+}
+
+export type RankingMetric = 'w' | 'total'
+
+export type RankingParams = PaginationParams & {
+  metric?: RankingMetric
 }

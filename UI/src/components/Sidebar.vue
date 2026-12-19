@@ -4,8 +4,10 @@ const menus = [
   //{ label: 'test', to: '/hello' }
   { label: 'お題一覧', to: '/odai' },
   { label: 'ランキング', to: '/ranking' },
+  { label: '検索', to: '/search' },
   { label: 'test:お題を投稿する', to: '/odai/post' },
-  { label: 'test:ボケを投稿する', to: '/boke/post' }
+  { label: 'test:ボケを投稿する', to: '/boke/post' },
+  { label: 'test:health', to: '/health' }
 ]
 </script>
 
@@ -22,10 +24,15 @@ const menus = [
 
 <style scoped>
 .sidebar {
+  position: sticky;
+  top: 0;
   width: 22%;
   height: 100dvh;
   background: var(--yellow);
   padding: 20px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  overflow-y: auto;
 }
 
 .sidebar-item {
