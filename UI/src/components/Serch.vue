@@ -67,10 +67,14 @@ async function loadPage() {
       </NInputGroup>
       <NText>お題とボケの本文を検索できます</NText>
     </NFlex>
-    <NFlex vertical>
+    <div class="search-results">
       <template
         v-for="item in results"
-        :key="item.type === 'prompt' ? item.prompt.id : item.joke.id"
+        :key="
+          item.type === 'prompt'
+            ? `prompt-${item.prompt.id}`
+            : `joke-${item.joke.id}`
+        "
       >
         <JokeCard v-if="item.type === 'joke'" :post="item.joke" />
         <OdaiCard v-else :prompt="item.prompt">
@@ -94,7 +98,7 @@ async function loadPage() {
       <p v-else-if="query && !results.length">
         「{{ query }}」に一致する投稿はありません。
       </p>
-    </NFlex>
+    </div>
   </NCard>
 </template>
 
@@ -106,5 +110,12 @@ async function loadPage() {
 .serch-bar {
   margin-top: 10px;
   margin-bottom: 10px;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
 }
 </style>
