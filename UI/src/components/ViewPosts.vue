@@ -1,49 +1,50 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted } from 'vue'
 
-type post = {
-  id: number
-  odai: string
-  boke: string
-}
+import { BasiqContainer } from 'basiq-ui'
 
-const data = ref({
-  posts: [
-    {
-      id: 1,
-      odai: 'ABCに出たら嫌な問題',
-      boke: 'OOPの課題でやった迷路のシミュレーション'
-    },
-    { id: 2, odai: 'hoge', boke: 'huga' }
-  ] as post[],
-  loading: false,
-  error: null
-})
+import { useJokes } from '../composables/useJokes'
+import JokeCard from '../lib/JokeCard.vue'
+
+const useDemo = true
+const { items, loading, error, fetchJokes } = useJokes(useDemo)
+
+onMounted(fetchJokes)
 </script>
 
 <template>
-  <div class="post-card-table">
-    <h1>Posts</h1>
-    <div v-if="data.loading">Loading...</div>
-    <div v-if="data.error">{{ data.error }}</div>
-    <article v-for="post in data.posts" :key="post.id" class="post-card">
-      <h2>{{ post.odai }}</h2>
-      <h1>{{ post.boke }}</h1>
-    </article>
+  <div class="posts-surface">
+    <BasiqContainer class="posts-page">
+      <section class="post-card-table" aria-label="投稿一覧">
+        <h1>Posts</h1>
+        <p v-if="loading">読み込み中...</p>
+        <p v-else-if="error" role="alert">{{ error }}</p>
+        <p v-else-if="items.length === 0">投稿はまだありません。</p>
+        <JokeCard v-for="post in items" :key="post.id" :post="post" />
+      </section>
+    </BasiqContainer>
   </div>
 </template>
 
 <style scoped>
-.post-card {
-  border: 1px solid #ccc; /* 枠線 */
-  border-radius: 30px; /* 角を丸くする */
-  padding: 16px; /* 枠と中身の間の余白 */
-  background: white; /* カードの背景色 */
+.posts-surface {
+  min-height: 100dvh;
+  background: var(--basiq-color-surface-container);
+}
+
+.posts-page {
+  padding-block: 16px 32px;
 }
 
 .post-card-table {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.post-card-table > h1 {
+  margin: 0 0 2px;
+  font-size: 28px;
 }
 </style>
