@@ -11,3 +11,15 @@ md.use(breakableKatexPlugin)
 export function renderMarkdown(content: string): string {
   return md.render(content)
 }
+
+export function hasMarkdownImage(content: string, url: string): boolean {
+  if (!content.includes('![')) return false
+  const src = md.normalizeLink(url)
+  return md
+    .parse(content, {})
+    .some(token =>
+      token.children?.some(
+        child => child.type === 'image' && child.attrGet('src') === src
+      )
+    )
+}

@@ -2,6 +2,7 @@
 import wImage from '../assets/w.png'
 import type { components } from '../types/openapi'
 import MarkdownContent from './MarkdownContent.vue'
+import PromptContent from './PromptContent.vue'
 import TraqAuthor from './TraqAuthor.vue'
 
 withDefaults(
@@ -34,13 +35,10 @@ withDefaults(
       <RouterLink
         class="prompt-link"
         :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
-        :aria-label="`このお題のボケを見る: ${post.prompt.message.content}`"
+        :aria-label="`このお題のボケを見る: ${post.prompt.message.content || '画像のお題'}`"
         ><span aria-hidden="true">↗</span></RouterLink
       >
-      <MarkdownContent
-        class="markdown-body"
-        :content="post.prompt.message.content"
-      />
+      <PromptContent class="markdown-body" :message="post.prompt.message" />
     </section>
 
     <section class="answer" aria-label="ボケ">
@@ -190,13 +188,23 @@ withDefaults(
   line-height: 1;
 }
 
+.prompt:has(img) .prompt-link span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--basiq-color-surface-base);
+  border: 1px solid var(--basiq-color-border-separator);
+}
+
 .prompt-link:focus-visible {
   outline: 2px solid var(--basiq-color-content-default);
   outline-offset: 2px;
 }
 
 .prompt .markdown-body {
-  padding: 10px 36px 10px 12px;
+  padding: 8px;
   pointer-events: none;
 }
 
