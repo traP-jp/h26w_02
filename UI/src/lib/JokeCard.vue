@@ -18,17 +18,7 @@ withDefaults(
 
 <template>
   <article class="post-card">
-    <div v-if="rank !== undefined" class="ranking-header">
-      <strong class="rank-badge">第{{ rank }}位</strong>
-      <span
-        v-if="rankMetric === 'total'"
-        class="rank-score"
-        :aria-label="`全スタンプ ${post.totalStampCount} 件`"
-      >
-        <span class="rank-metric-label">スタンプ数</span>
-        <strong>{{ post.totalStampCount }}</strong>
-      </span>
-    </div>
+    <strong v-if="rank !== undefined" class="rank-badge">第{{ rank }}位</strong>
     <section v-if="showPrompt" class="prompt" aria-label="お題">
       <RouterLink
         class="prompt-link"
@@ -50,9 +40,15 @@ withDefaults(
     </section>
 
     <footer class="post-footer">
-      <span class="w-count" :aria-label="`草スタンプ ${post.wStampCount} 件`">
-        <img :src="wImage" alt="" />
-        <strong>{{ post.wStampCount }}</strong>
+      <span class="stamp-count">
+        <template v-if="rankMetric === 'total'">
+          <span class="stamp-label">スタンプ数</span>
+          <strong>{{ post.totalStampCount }}</strong>
+        </template>
+        <template v-else>
+          <img :src="wImage" alt="草スタンプ" />
+          <strong>{{ post.wStampCount }}</strong>
+        </template>
       </span>
       <div class="author">
         <TraqAuthor :author="post.message.author" />
@@ -86,16 +82,8 @@ withDefaults(
   overflow: hidden;
 }
 
-.ranking-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .rank-badge {
-  display: inline-flex;
-  align-items: center;
+  place-self: center start;
   padding: 4px 8px;
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 6px;
@@ -104,23 +92,6 @@ withDefaults(
   font-size: 0.8rem;
   line-height: 1.2;
   white-space: nowrap;
-}
-
-.rank-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--basiq-color-content-subtle);
-  font-size: 0.85rem;
-}
-
-.rank-score strong {
-  color: var(--basiq-color-content-default);
-  font-size: 1rem;
-}
-
-.rank-metric-label {
-  font-weight: 600;
 }
 
 .prompt {
@@ -201,17 +172,23 @@ withDefaults(
   pointer-events: auto;
 }
 
-.w-count {
+.stamp-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-h);
   font-size: 0.9rem;
   line-height: 1;
 }
 
-.w-count img {
+.stamp-label {
+  color: var(--basiq-color-content-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stamp-count img {
   display: block;
   width: 20px;
   height: 20px;
