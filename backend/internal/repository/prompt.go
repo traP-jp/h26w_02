@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -9,12 +10,12 @@ import (
 	"github.com/traP-jp/h26w_02/backend/internal/model"
 )
 
-// CreatePrompt
-
+// Prompt を DB に保存
 func (r *Repository) CreatePrompt(
 	ctx context.Context,
 	prompt *model.Prompt,
 ) error {
+	// Message と Prompt を DB に入れる
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.
 			Omit("Author").
@@ -28,9 +29,14 @@ func (r *Repository) CreatePrompt(
 	})
 }
 
-// DeletePromptByMessageId
-
-// GetPrompt
+func (r *Repository) DeletePromptByMessageID(
+	ctx context.Context,
+	messageID uuid.UUID,
+) error {
+	return r.db.WithContext(ctx).
+		Where("message_id = ?", messageID).
+		Delete(&model.Prompt{}).Error
+}
 
 func (r *Repository) GetPrompt(
 	ctx context.Context,
@@ -50,6 +56,77 @@ func (r *Repository) GetPrompt(
 	return &prompt, nil
 }
 
-// GetPromptByMessageID
+func (r *Repository) GetPromptByMessageID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*model.Prompt, error) {
+	var prompt model.Prompt
 
-// ListPrompts
+	err := r.db.WithContext(ctx).
+		Preload("Message.Author").
+		Where("message_id = ?", id).
+		First(&prompt).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &prompt, nil
+}
+
+type ListPromptsOptions struct {
+	From   *time.Time
+	Limit  int
+	Cursor *model.Cursor
+}
+
+func (r *Repository) ListPrompts(
+	ctx context.Context,
+	opts ListPromptsOptions,
+) ([]model.Prompt, *model.Cursor, error) {
+	var prompts []model.Prompt
+
+	query := r.db.WithContext(ctx).
+		Model(&model.Prompt{}).
+		Joins("JOIN message ON messages.id = promtps.message_id").
+		Preload("Message.Author")
+
+	// Option がついていたときの処理
+	if opts.From != nil {
+		query = query.Where("messages.created_at >= ?", *opts.From)
+	}
+
+	if opts.Cursor != nil {
+		query = query.Where(
+			`(messages.created_at < ?)
+					OR messages.created_at = ? AND prompts.id < ?`,
+			opts.Cursor.CreatedAt,
+			opts.Cursor.CreatedAt,
+			opts.Cursor.ID,
+		)
+	}
+
+	err := query.Order("messages.created_at DESC").
+		Order("prompts.id DESC").
+		Limit(opts.Limit + 1).
+		Find(&prompts).Error
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// 次のページが必要なときの処理
+	var nextCursor *model.Cursor
+
+	if len(prompts) > opts.Limit {
+		prompts = prompts[:opts.Limit]
+		last := prompts[len(prompts)-1]
+
+		nextCursor = &model.Cursor{
+			ID:        last.ID,
+			CreatedAt: last.Message.CreatedAt,
+		}
+	}
+
+	return prompts, nextCursor, nil
+}
