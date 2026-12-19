@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
-import { BasiqTabs } from 'basiq-ui'
+import {
+  BasiqTabsContent,
+  BasiqTabsList,
+  BasiqTabsRoot,
+  BasiqTabsTrigger
+} from 'basiq-ui'
 import { NButton, NCard, NInput, NInputGroup } from 'naive-ui'
 
 import { useSearch } from '../composables/useSearch'
@@ -23,7 +28,7 @@ const minW = ref<number | ''>('')
 const minTotal = ref<number | ''>('')
 const sort = ref<SearchJokesSort>('newest')
 const form = ref<HTMLFormElement>()
-const details = ref<HTMLDetailsElement>()
+const filtersOpen = ref(false)
 const {
   submitted,
   results,
@@ -89,8 +94,12 @@ watch(
   { flush: 'post' }
 )
 
-function revealInvalidField() {
-  if (details.value) details.value.open = true
+function revealInvalidField(event: Event) {
+  if (filtersOpen.value) return
+  event.preventDefault()
+  filtersOpen.value = true
+  // 折りたたんだ入力欄を表示してからブラウザのエラーを出す。
+  nextTick(() => form.value?.reportValidity())
 }
 </script>
 
@@ -117,17 +126,44 @@ function revealInvalidField() {
           検索
         </NButton>
       </NInputGroup>
-      <BasiqTabs
-        v-model="tab"
-        class="search-tabs"
-        :items="tabs"
-        aria-label="検索対象"
-      >
-        <template #content>
-          <details v-if="tab !== 'all'" ref="details" class="filters">
-            <summary>
-              詳細条件<span v-if="hasFilters">条件を指定中</span>
-            </summary>
+      <BasiqTabsRoot v-model="tab" class="search-tabs">
+        <div class="search-toolbar">
+          <BasiqTabsList aria-label="検索対象">
+            <BasiqTabsTrigger
+              v-for="item in tabs"
+              :key="item.value"
+              :value="item.value"
+              >{{ item.label }}</BasiqTabsTrigger
+            >
+          </BasiqTabsList>
+          <button
+            v-if="tab !== 'all'"
+            type="button"
+            class="filter-toggle"
+            aria-controls="search-filters"
+            :aria-expanded="filtersOpen"
+            @click="filtersOpen = !filtersOpen"
+          >
+            <span
+              v-if="hasFilters"
+              class="filter-indicator"
+              role="img"
+              aria-label="条件を指定中"
+            ></span>
+            詳細条件
+          </button>
+        </div>
+        <BasiqTabsContent
+          v-for="panel in tabs"
+          :key="panel.value"
+          :value="panel.value"
+        >
+          <div
+            v-if="tab !== 'all'"
+            v-show="filtersOpen"
+            id="search-filters"
+            class="filters"
+          >
             <div class="filter-fields">
               <template v-if="tab === 'jokes'">
                 <label
@@ -189,7 +225,7 @@ function revealInvalidField() {
                 >この条件で検索</NButton
               >
             </div>
-          </details>
+          </div>
           <div class="search-results">
             <template
               v-for="item in results"
@@ -236,8 +272,8 @@ function revealInvalidField() {
               }}
             </p>
           </div>
-        </template>
-      </BasiqTabs>
+        </BasiqTabsContent>
+      </BasiqTabsRoot>
     </form>
   </NCard>
 </template>
@@ -254,6 +290,13 @@ function revealInvalidField() {
 .search-tabs {
   --basiq-color-tabs-content-background: transparent;
   --basiq-color-focus-ring: var(--basiq-color-content-default);
+}
+
+.search-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
 }
 
 .search-tabs :deep([role='tab'][data-state='active']) {
@@ -273,33 +316,65 @@ function revealInvalidField() {
 
 .filters {
   font-size: 0.85rem;
+  margin-bottom: 12px;
   background: var(--basiq-color-surface-base);
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 8px;
 }
 
-summary {
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--basiq-radius-sm);
+  background: transparent;
+  color: var(--basiq-color-content-subtle);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
-  padding: 8px 14px;
-  font-weight: 600;
 }
 
-summary span,
+.filter-toggle:hover,
+.filter-toggle[aria-expanded='true'] {
+  color: var(--basiq-color-content-default);
+  background: var(--basiq-color-surface-muted);
+}
+
+.filter-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.filter-toggle[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.filter-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .hint {
   color: var(--basiq-color-content-subtle);
   font-size: 0.8rem;
   font-weight: 400;
 }
 
-summary span {
-  margin-left: 12px;
-}
-
 .filter-fields {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
-  padding: 4px 14px 14px;
+  padding: 14px;
 }
 
 label {
@@ -335,7 +410,13 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 12px;
+}
+
+@media (max-width: 399px) {
+  .search-toolbar :deep([role='tab']),
+  .filter-toggle {
+    padding-inline: 6px;
+  }
 }
 
 @media (max-width: 699px) {
