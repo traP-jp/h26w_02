@@ -21,14 +21,12 @@ withDefaults(
     <div v-if="rank !== undefined" class="ranking-header">
       <strong class="rank-badge">第{{ rank }}位</strong>
       <span
+        v-if="rankMetric === 'total'"
         class="rank-score"
-        :aria-label="`${rankMetric === 'w' ? '草スタンプ' : '全スタンプ'} ${rankMetric === 'w' ? post.wStampCount : post.totalStampCount} 件`"
+        :aria-label="`全スタンプ ${post.totalStampCount} 件`"
       >
-        <img v-if="rankMetric === 'w'" :src="wImage" alt="" />
-        <span v-else class="rank-metric-label">スタンプ数</span>
-        <strong>{{
-          rankMetric === 'w' ? post.wStampCount : post.totalStampCount
-        }}</strong>
+        <span class="rank-metric-label">スタンプ数</span>
+        <strong>{{ post.totalStampCount }}</strong>
       </span>
     </div>
     <section v-if="showPrompt" class="prompt" aria-label="お題">
@@ -114,12 +112,6 @@ withDefaults(
   gap: 4px;
   color: var(--basiq-color-content-subtle);
   font-size: 0.85rem;
-}
-
-.rank-score img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
 }
 
 .rank-score strong {
