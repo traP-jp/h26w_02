@@ -40,6 +40,7 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
 
         <BasiqChoiceGroup
           v-model="metric"
+          class="ranking-metric"
           aria-label="ランキングの基準"
           :allowEmptySelection="false"
           orientation="horizontal"
@@ -114,6 +115,42 @@ h1 {
   margin-bottom: 16px;
   color: var(--basiq-color-content-subtle);
   font-size: 0.9rem;
+}
+
+.ranking-metric {
+  --metric-text: light-dark(#222, #fff);
+  --basiq-color-focus-ring: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-rest: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-hover: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-pressed: var(--metric-text);
+  --basiq-color-choice-group-item-content-unselected-rest: light-dark(
+    #606060,
+    #ccc
+  );
+  --basiq-color-choice-group-item-content-unselected-hover: var(--metric-text);
+  --basiq-color-choice-group-item-content-unselected-pressed: var(
+    --metric-text
+  );
+  --basiq-color-choice-group-item-background-selected-rest: light-dark(
+    #dcdcdc,
+    #555
+  );
+  --basiq-color-choice-group-item-background-selected-hover: light-dark(
+    #d0d0d0,
+    #606060
+  );
+  --basiq-color-choice-group-item-background-selected-pressed: light-dark(
+    #c4c4c4,
+    #707070
+  );
+  --basiq-color-choice-group-item-background-unselected-hover: light-dark(
+    #e8e8e8,
+    #404040
+  );
+  --basiq-color-choice-group-item-background-unselected-pressed: light-dark(
+    #ddd,
+    #505050
+  );
 }
 
 .status {
