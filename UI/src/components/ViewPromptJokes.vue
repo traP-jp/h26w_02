@@ -75,7 +75,6 @@ watch(promptId, fetchPromptJokes, { immediate: true })
 <style scoped>
 .detail-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .detail-page {

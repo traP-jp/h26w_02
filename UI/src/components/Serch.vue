@@ -51,6 +51,10 @@ function handleSearch() {
 </template>
 
 <style scoped>
+.serch-card {
+  background: transparent;
+}
+
 .serch-bar {
   margin-top: 10px;
   margin-bottom: 10px;

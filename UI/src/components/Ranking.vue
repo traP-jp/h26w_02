@@ -96,7 +96,6 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
 <style scoped>
 .ranking-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .ranking-page {

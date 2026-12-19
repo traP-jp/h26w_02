@@ -63,7 +63,6 @@ watch(listEnd, (element, _, onCleanup) => {
 <style scoped>
 .posts-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .posts-page {

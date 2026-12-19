@@ -31,3 +31,9 @@ const fetchHealth = async () => {
     <NButton type="primary" @click="fetchHealth">ヘルスチェック</NButton>
   </NCard>
 </template>
+
+<style scoped>
+.health-card {
+  background: transparent;
+}
+</style>

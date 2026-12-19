@@ -67,7 +67,6 @@ onMounted(fetchPrompts)
 <style scoped>
 .prompts-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .prompts-page {
