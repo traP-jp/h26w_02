@@ -9,6 +9,7 @@ import {
 
 import { useRanking } from '../composables/useRanking'
 import { useDemo } from '../config'
+import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
 import JokeCard from '../lib/JokeCard.vue'
 import type { RankingMetric } from '../types/statistics'
 
@@ -78,16 +79,16 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
               />
             </li>
           </ol>
-          <p v-if="moreError" class="status" role="alert">{{ moreError }}</p>
-          <button
-            v-if="nextCursor"
-            class="more-button"
-            type="button"
-            :disabled="loadingMore"
-            @click="loadMore"
-          >
-            {{ loadingMore ? '読み込み中...' : 'もっと見る' }}
-          </button>
+          <p v-if="loadingMore" class="status" role="status">読み込み中...</p>
+          <div v-else-if="moreError" class="status" role="alert">
+            <p>{{ moreError }}</p>
+            <button type="button" @click="loadMore">再読み込み</button>
+          </div>
+          <InfiniteScrollTrigger
+            v-else-if="nextCursor"
+            :key="`${metric}:${nextCursor}`"
+            @visible="loadMore"
+          />
         </template>
       </section>
     </BasiqContainer>
@@ -157,8 +158,7 @@ h1 {
   margin-top: 16px;
 }
 
-.status button,
-.more-button {
+.status button {
   margin-top: 8px;
   padding: 8px 16px;
   border: 1px solid var(--basiq-color-border-control);
@@ -166,10 +166,6 @@ h1 {
   background: var(--basiq-color-surface-base);
   color: var(--basiq-color-content-default);
   cursor: pointer;
-}
-
-.more-button:disabled {
-  cursor: wait;
 }
 
 .ranking-list {
@@ -182,13 +178,22 @@ h1 {
 }
 
 .ranked-joke {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
 }
 
-.rank-card {
-  flex: 1;
+@media (min-width: 700px) {
+  /* 順位・お題・ボケ・フッターの4行を、同じ段のカードで共有する。 */
+  .ranked-joke {
+    display: grid;
+    grid-row: span 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+
+  .rank-card {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
 }
 
 @media (max-width: 699px) {

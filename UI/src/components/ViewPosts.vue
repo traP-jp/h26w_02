@@ -1,34 +1,15 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef, watch } from 'vue'
+import { onMounted } from 'vue'
 
 import { BasiqContainer } from 'basiq-ui'
 
 import { useJokes } from '../composables/useJokes'
 import { useDemo } from '../config'
+import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
 import JokeCard from '../lib/JokeCard.vue'
 
 const { items, nextCursor, loading, error, loadNextPage } = useJokes(useDemo)
-const listEnd = useTemplateRef<HTMLElement>('listEnd')
-
 onMounted(loadNextPage)
-
-// ページ追加後も末尾が画面内にあれば、次のページも読み込む。
-watch(listEnd, (element, _, onCleanup) => {
-  if (!element) return
-  const observer = new IntersectionObserver(
-    entries => {
-      if (
-        entries.some(entry => entry.isIntersecting) &&
-        listEnd.value === element
-      ) {
-        void loadNextPage()
-      }
-    },
-    { rootMargin: '0px 0px 160px' }
-  )
-  observer.observe(element)
-  onCleanup(() => observer.disconnect())
-})
 </script>
 
 <template>
@@ -47,12 +28,10 @@ watch(listEnd, (element, _, onCleanup) => {
           {{ error }}
           <button type="button" @click="loadNextPage">再読み込み</button>
         </p>
-        <div
+        <InfiniteScrollTrigger
           v-else-if="nextCursor"
           :key="nextCursor"
-          ref="listEnd"
-          class="list-end"
-          aria-hidden="true"
+          @visible="loadNextPage"
         />
         <p v-else-if="items.length === 0">投稿はまだありません。</p>
       </section>
@@ -83,10 +62,6 @@ watch(listEnd, (element, _, onCleanup) => {
 .post-card-table > p,
 .list-end {
   grid-column: 1 / -1;
-}
-
-.list-end {
-  height: 1px;
 }
 
 .post-card-table > h1 {
