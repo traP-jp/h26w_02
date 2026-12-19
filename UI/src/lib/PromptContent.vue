@@ -59,7 +59,6 @@ const caption = computed(() => {
   max-height: 240px;
   object-fit: contain;
   border-radius: 5px;
-  background: var(--basiq-color-surface-container);
 }
 
 /* ボケのカード内では、お題文の高さを引いた残りを画像に使う。 */

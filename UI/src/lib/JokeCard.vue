@@ -185,18 +185,6 @@ withDefaults(
   line-height: 1;
 }
 
-.prompt:has(img) .prompt-link span {
-  top: 12px;
-  right: 12px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--basiq-color-surface-base);
-  border: 1px solid var(--basiq-color-border-separator);
-}
-
 .prompt-link:focus-visible {
   outline: 2px solid var(--basiq-color-content-default);
   outline-offset: 2px;
