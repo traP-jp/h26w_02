@@ -10,16 +10,26 @@ import (
 	"github.com/traP-jp/h26w_02/backend/internal/model"
 )
 
-// Prompt を DB に保存
 func (r *Repository) CreatePrompt(
 	ctx context.Context,
 	prompt *model.Prompt,
 ) error {
 	// Message と Prompt を DB に入れる
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.
-			Omit("Author").
-			Create(&prompt.Message).Error; err != nil {
+		// Repository の method を呼びたい
+		repo := New(tx)
+
+		// Message の Author が匿名じゃないとき、 DB を更新
+		if prompt.Message.Author != nil {
+			if err := repo.UpsertUser(ctx, prompt.Message.Author); err != nil {
+				return err
+			}
+
+			prompt.Message.AuthorID = &prompt.Message.Author.ID
+		}
+
+		// Message を更新
+		if err := repo.UpsertMessage(ctx, &prompt.Message); err != nil {
 			return err
 		}
 
@@ -88,7 +98,7 @@ func (r *Repository) ListPrompts(
 
 	query := r.db.WithContext(ctx).
 		Model(&model.Prompt{}).
-		Joins("JOIN message ON messages.id = promtps.message_id").
+		Joins("JOIN messages ON messages.id = prompts.message_id").
 		Preload("Message.Author")
 
 	// Option がついていたときの処理
@@ -98,8 +108,8 @@ func (r *Repository) ListPrompts(
 
 	if opts.Cursor != nil {
 		query = query.Where(
-			`(messages.created_at < ?)
-					OR messages.created_at = ? AND prompts.id < ?`,
+			`messages.created_at < ?
+					OR (messages.created_at = ? AND prompts.id < ?)`,
 			opts.Cursor.CreatedAt,
 			opts.Cursor.CreatedAt,
 			opts.Cursor.ID,
