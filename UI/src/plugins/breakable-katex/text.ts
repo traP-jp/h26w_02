@@ -182,7 +182,9 @@ export function sliceLatex(math: TextMath, start: number, end: number): string {
   function literal(from: number, to: number) {
     return math.text
       .slice(Math.max(start, from), Math.min(end, to))
-      .replace(/[{}$&#%_]/g, '\\$&')
+      .replace(/[\\{}$&#%_]/g, ch =>
+        ch === '\\' ? '\\textbackslash{}' : `\\${ch}`
+      )
   }
 
   function visit(group: Group): string {
