@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ var _ api.ServerInterface = (*MockHandler)(nil)
 // MockHandler serves seeded data and keeps new posts in memory.
 type MockHandler struct {
 	mu      sync.RWMutex
+	users   []api.User
 	prompts []api.Prompt
 	jokes   []api.Joke
 }
@@ -38,6 +40,8 @@ var mockUser = mockAuthor{
 	Name:        "mock_user",
 	DisplayName: "Mock User",
 }
+
+var userNamePattern = regexp.MustCompile(`^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$`)
 
 func NewMockHandler() *MockHandler {
 	sora := &mockAuthor{
@@ -62,6 +66,7 @@ func NewMockHandler() *MockHandler {
 		}
 	}
 	h := &MockHandler{
+		users: []api.User{api.User(*sora), api.User(*ren), api.User(mockUser)},
 		prompts: []api.Prompt{
 			{Id: seedID(1, 1), Message: seedMessage(1, "What's the worst song to pick at office karaoke?", sora)},
 			{Id: seedID(1, 2), Message: seedMessage(2, "写真のカピバラは何を待っている？", nil)},
@@ -113,6 +118,33 @@ func (h *MockHandler) GetHealth(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, struct {
 		Status api.GetHealth200JSONResponseBodyStatus `json:"status"`
 	}{Status: api.Ok})
+}
+
+func (h *MockHandler) ListUsers(ctx *echo.Context, params api.ListUsersParams) error {
+	if params.Name == nil {
+		return ctx.JSON(http.StatusOK, h.users)
+	}
+	name := *params.Name
+	if !userNamePattern.MatchString(name) {
+		return ctx.JSON(http.StatusBadRequest, invalidQuery("name", "Name must be a valid traQ username."))
+	}
+
+	users := make([]api.User, 0)
+	for _, user := range h.users {
+		if user.Name == name {
+			users = append(users, user)
+		}
+	}
+	return ctx.JSON(http.StatusOK, users)
+}
+
+func (h *MockHandler) GetUser(ctx *echo.Context, userId uuid.UUID) error {
+	for _, user := range h.users {
+		if user.Id == userId {
+			return ctx.JSON(http.StatusOK, user)
+		}
+	}
+	return ctx.JSON(http.StatusNotFound, api.Error{Code: "USER_NOT_FOUND", Message: "User was not found."})
 }
 
 func (h *MockHandler) ListPrompts(ctx *echo.Context, params api.ListPromptsParams) error {
