@@ -33,6 +33,62 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /users:
+    get:
+      tags:
+        - Users
+      operationId: listUsers
+      summary: ユーザー一覧を取得
+      description: name を指定した場合は traQ のユーザー名が完全一致するユーザーに絞る。省略時は全件を返す。0 件の場合は 200 で空の配列を返す。
+      parameters:
+        - name: name
+          in: query
+          description: traQ のユーザー名
+          schema:
+            type: string
+            pattern: '^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /users/{userId}:
+    get:
+      tags:
+        - Users
+      operationId: getUser
+      summary: UUID からユーザー情報を取得
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: traQ ユーザーの UUID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/UserNotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /prompts:
     get:
       tags:
@@ -421,6 +477,27 @@ components:
         minLength: 1
 
   schemas:
+    User:
+      type: object
+      description: traQ のユーザー情報
+      required: &userRequired
+        - id
+        - name
+        - displayName
+      properties: &userProperties
+        id:
+          type: string
+          format: uuid
+          description: traQ ユーザーの UUID
+        name:
+          type: string
+          pattern: '^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$'
+          description: traQ のユーザー名
+        displayName:
+          type: string
+          maxLength: 32
+          description: traQ の表示名
+
     Message:
       type: object
       required:
@@ -446,23 +523,8 @@ components:
           type: object
           nullable: true
           description: traQ のユーザー情報のうち、boQete が公開する項目。匿名投稿では null
-          required:
-            - id
-            - name
-            - displayName
-          properties:
-            id:
-              type: string
-              format: uuid
-              description: traQ ユーザーの UUID
-            name:
-              type: string
-              pattern: '^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$'
-              description: traQ のユーザー名
-            displayName:
-              type: string
-              maxLength: 32
-              description: traQ の表示名
+          required: *userRequired
+          properties: *userProperties
         createdAt:
           type: string
           format: date-time
@@ -666,6 +728,13 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
 
+    UserNotFound:
+      description: 指定のユーザーが存在しない
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
     PromptNotFound:
       description: 指定のお題が存在しない
       content:
@@ -707,6 +776,8 @@ components:
                 message: 投稿結果を確認できませんでした。再投稿の前にタイムラインを確認してください。
 
 tags:
+  - name: Users
+    description: ユーザー情報の取得
   - name: Prompts
     description: お題に関する操作
   - name: Jokes
