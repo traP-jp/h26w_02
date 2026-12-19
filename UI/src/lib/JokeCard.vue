@@ -136,15 +136,22 @@ withDefaults(
   display: grid;
   align-items: center;
   min-width: 0;
-  border: 1px solid var(--basiq-color-border-separator);
+  border: 1px solid var(--basiq-color-border-control);
   border-radius: 8px;
   background: var(--basiq-color-surface-base);
   color: var(--basiq-color-content-default);
   font-size: 1.1rem;
   font-weight: 600;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  transition: background-color 0.15s;
+}
+
+.prompt::before {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--basiq-color-border-control);
+  content: '';
+  opacity: 0.65;
+  pointer-events: none;
 }
 
 /* 本文と同じセルに重ねて、長文のときだけ 4:3 より高くする。 */
@@ -156,30 +163,8 @@ withDefaults(
   pointer-events: none;
 }
 
-/* API の imageUrl だけでは、本文に画像が表示されるとは限らない。 */
-.prompt:not(:has(img)) {
-  border-color: var(--basiq-color-border-control);
-
-  &::before {
-    position: absolute;
-    inset: 7px;
-    border: 1px solid var(--basiq-color-border-control);
-    content: '';
-    opacity: 0.65;
-    pointer-events: none;
-  }
-
-  .markdown-body {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 20px 36px 20px 24px;
-    text-align: left;
-  }
-}
-
 .prompt:hover,
 .prompt:focus-within {
-  border-color: var(--basiq-color-border-control);
   background: var(--basiq-color-button-background-neutral-outline-hover);
 }
 
@@ -201,6 +186,8 @@ withDefaults(
 }
 
 .prompt:has(img) .prompt-link span {
+  top: 12px;
+  right: 12px;
   display: grid;
   place-items: center;
   width: 24px;
@@ -217,8 +204,15 @@ withDefaults(
 
 .prompt .markdown-body {
   grid-area: 1 / 1;
-  padding: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 36px 20px 24px;
+  text-align: left;
   pointer-events: none;
+}
+
+.prompt:has(img) .markdown-body {
+  padding: 14px;
 }
 
 .prompt .markdown-body :deep(a) {
