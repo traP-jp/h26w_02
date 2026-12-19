@@ -24,7 +24,7 @@ withDefaults(
         :aria-label="`${rankMetric === 'w' ? '草スタンプ' : '全スタンプ'} ${rankMetric === 'w' ? post.wStampCount : post.totalStampCount} 件`"
       >
         <img v-if="rankMetric === 'w'" :src="wImage" alt="" />
-        <span v-else class="rank-metric-label">All</span>
+        <span v-else class="rank-metric-label">スタンプ数</span>
         <strong>{{
           rankMetric === 'w' ? post.wStampCount : post.totalStampCount
         }}</strong>
