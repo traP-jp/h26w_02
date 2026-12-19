@@ -1,12 +1,12 @@
 import { ref } from 'vue'
 
 import { getPrompts } from '../api/prompt'
-import { getDemoPromptPage } from '../data/demoPrompts'
+import { demoData } from '../config'
 import type { prompt, promptResponse } from '../types/prompt'
 
 const PAGE_SIZE = 10
 
-export function usePrompts(useDemo = false) {
+export function usePrompts() {
   const items = ref<prompt[]>([])
   const loading = ref(true)
   const error = ref<string | null>(null)
@@ -17,7 +17,9 @@ export function usePrompts(useDemo = false) {
 
   async function getPage(cursor?: string): Promise<promptResponse> {
     const query = { limit: PAGE_SIZE, cursor }
-    return useDemo ? getDemoPromptPage(query) : getPrompts(query)
+    return demoData
+      ? (await demoData).getDemoPromptPage(query)
+      : getPrompts(query)
   }
 
   async function fetchPrompts() {

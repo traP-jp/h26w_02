@@ -4,7 +4,6 @@ import { onMounted } from 'vue'
 import { BasiqContainer } from 'basiq-ui'
 
 import { usePrompts } from '../composables/usePrompts'
-import { useDemo } from '../config'
 import OdaiCard from '../lib/OdaiCard.vue'
 
 const {
@@ -16,7 +15,7 @@ const {
   moreError,
   fetchPrompts,
   loadMorePrompts
-} = usePrompts(useDemo)
+} = usePrompts()
 
 onMounted(fetchPrompts)
 </script>

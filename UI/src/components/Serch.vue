@@ -3,21 +3,47 @@ import { ref } from 'vue'
 
 import { NButton, NCard, NFlex, NInput, NInputGroup, NText } from 'naive-ui'
 
-const serchBody = ref('')
-const searchResults = ref<Array<{ id: number; title: string }>>([])
+import { search } from '../api/statistics'
+import JokeCard from '../lib/JokeCard.vue'
+import OdaiCard from '../lib/OdaiCard.vue'
+import type { SearchHit } from '../types/statistics'
 
-function handleSerchEnter(e: KeyboardEvent) {
+const keyword = ref('')
+const query = ref('')
+const results = ref<SearchHit[]>([])
+const nextCursor = ref<string | null>(null)
+const loading = ref(false)
+const error = ref('')
+
+function handleSearchEnter(e: KeyboardEvent) {
   if (e.isComposing) return
   handleSearch()
 }
 
 function handleSearch() {
-  console.log('検索:', serchBody.value)
-  searchResults.value = [
-    { id: 1, title: '検索結果1' },
-    { id: 2, title: '検索結果2' },
-    { id: 3, title: '検索結果3' }
-  ]
+  if (loading.value || !keyword.value.trim()) return
+  query.value = keyword.value.trim()
+  results.value = []
+  nextCursor.value = null
+  void loadPage()
+}
+
+async function loadPage() {
+  if (loading.value) return
+  loading.value = true
+  error.value = ''
+  try {
+    const page = await search({
+      q: query.value,
+      cursor: nextCursor.value ?? undefined
+    })
+    results.value.push(...page.items)
+    nextCursor.value = page.nextCursor
+  } catch {
+    error.value = '検索結果を読み込めませんでした。'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -26,26 +52,48 @@ function handleSearch() {
     <NFlex vertical>
       <NInputGroup class="serch-bar">
         <NInput
-          v-model:value="serchBody"
+          v-model:value="keyword"
           placeholder="キーワード..."
           clearable
-          @keydown.enter="handleSerchEnter"
+          @keydown.enter="handleSearchEnter"
         />
         <NButton
           type="primary"
-          :disabled="!serchBody.trim()"
+          :disabled="loading || !keyword.trim()"
           @click="handleSearch"
         >
           検索
         </NButton>
       </NInputGroup>
-      <NText>人かお題で検索できます</NText>
+      <NText>お題とボケの本文を検索できます</NText>
     </NFlex>
     <NFlex vertical>
-      <!-- demo -->
-      <div v-for="item in searchResults" :key="item.id">
-        <div>{{ item.id }}:{{ item.title }}</div>
+      <template
+        v-for="item in results"
+        :key="item.type === 'prompt' ? item.prompt.id : item.joke.id"
+      >
+        <JokeCard v-if="item.type === 'joke'" :post="item.joke" />
+        <OdaiCard v-else :prompt="item.prompt">
+          <template #action>
+            <RouterLink
+              :to="{
+                name: 'prompt-jokes',
+                params: { promptId: item.prompt.id }
+              }"
+              >このお題のボケを見る →</RouterLink
+            >
+          </template>
+        </OdaiCard>
+      </template>
+      <p v-if="loading" role="status">検索中...</p>
+      <div v-else-if="error" role="alert">
+        <p>{{ error }}</p>
+        <NButton @click="loadPage">再読み込み</NButton>
       </div>
+      <NButton v-else-if="nextCursor" @click="loadPage">もっと見る</NButton>
+      <p v-else-if="query && !results.length">
+        「{{ query }}」に一致する投稿はありません。
+      </p>
     </NFlex>
   </NCard>
 </template>

@@ -1,11 +1,11 @@
 import { ref } from 'vue'
 
 import { getRanking } from '../api/statistics'
-import { getDemoRanking } from '../data/demoRanking'
+import { demoData } from '../config'
 import type { joke } from '../types/joke'
 import type { RankingMetric, RankingParams } from '../types/statistics'
 
-export function useRanking(useDemo = false) {
+export function useRanking() {
   const items = ref<joke[]>([])
   const nextCursor = ref<string | null>(null)
   const loading = ref(true)
@@ -15,6 +15,11 @@ export function useRanking(useDemo = false) {
   let metric: RankingMetric = 'w'
   let limit = 5
   let requestVersion = 0
+
+  async function getPage(cursor?: string) {
+    const query = { metric, limit, cursor }
+    return demoData ? (await demoData).getDemoRanking(query) : getRanking(query)
+  }
 
   async function fetchRanking(params: RankingParams = {}) {
     const version = ++requestVersion
@@ -28,8 +33,7 @@ export function useRanking(useDemo = false) {
     moreError.value = null
 
     try {
-      const query = { metric, limit }
-      const page = useDemo ? getDemoRanking(query) : await getRanking(query)
+      const page = await getPage()
       if (version !== requestVersion) return
       items.value = page.items
       nextCursor.value = page.nextCursor
@@ -50,8 +54,7 @@ export function useRanking(useDemo = false) {
     moreError.value = null
 
     try {
-      const query = { metric, limit, cursor }
-      const page = useDemo ? getDemoRanking(query) : await getRanking(query)
+      const page = await getPage(cursor)
       if (version !== requestVersion) return
       items.value = [...items.value, ...page.items]
       nextCursor.value = page.nextCursor

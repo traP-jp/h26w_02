@@ -8,7 +8,6 @@ import {
 } from 'basiq-ui'
 
 import { useRanking } from '../composables/useRanking'
-import { useDemo } from '../config'
 import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
 import JokeCard from '../lib/JokeCard.vue'
 import type { RankingMetric } from '../types/statistics'
@@ -23,7 +22,7 @@ const {
   moreError,
   fetchRanking,
   loadMore
-} = useRanking(useDemo)
+} = useRanking()
 
 watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
   immediate: true

@@ -1,12 +1,12 @@
 import { ref } from 'vue'
 
 import { getAllJokes } from '../api/joke'
-import { getDemoJokePage } from '../data/demoJokes'
+import { demoData } from '../config'
 import type { components } from '../types/openapi'
 
 type Joke = components['schemas']['Joke']
 
-export function useJokes(useDemo = false) {
+export function useJokes() {
   const items = ref<Joke[]>([])
   // undefined は初回、null は最後のページまで読み込み済み。
   const nextCursor = ref<string | null>()
@@ -21,8 +21,8 @@ export function useJokes(useDemo = false) {
     error.value = null
 
     try {
-      const page = useDemo
-        ? getDemoJokePage(cursor)
+      const page = demoData
+        ? (await demoData).getDemoJokePage(cursor)
         : await getAllJokes({ cursor })
       items.value.push(...page.items)
       nextCursor.value = page.nextCursor

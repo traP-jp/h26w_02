@@ -4,11 +4,10 @@ import { onMounted } from 'vue'
 import { BasiqContainer } from 'basiq-ui'
 
 import { useJokes } from '../composables/useJokes'
-import { useDemo } from '../config'
 import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
 import JokeCard from '../lib/JokeCard.vue'
 
-const { items, nextCursor, loading, error, loadNextPage } = useJokes(useDemo)
+const { items, nextCursor, loading, error, loadNextPage } = useJokes()
 onMounted(loadNextPage)
 </script>
 
