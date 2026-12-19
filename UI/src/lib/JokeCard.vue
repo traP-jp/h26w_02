@@ -38,7 +38,10 @@ withDefaults(
         :aria-label="`このお題のボケを見る: ${post.prompt.message.content || '画像のお題'}`"
         ><span aria-hidden="true">↗</span></RouterLink
       >
-      <PromptContent class="markdown-body" :message="post.prompt.message" />
+      <PromptContent
+        class="markdown-body framed"
+        :message="post.prompt.message"
+      />
     </section>
 
     <section class="answer" aria-label="ボケ">
@@ -144,6 +147,15 @@ withDefaults(
     background-color 0.15s;
 }
 
+/* 本文と同じセルに重ねて、長文のときだけ 4:3 より高くする。 */
+.prompt::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+
 /* API の imageUrl だけでは、本文に画像が表示されるとは限らない。 */
 .prompt:not(:has(img)) {
   border-color: var(--basiq-color-border-control);
@@ -204,6 +216,7 @@ withDefaults(
 }
 
 .prompt .markdown-body {
+  grid-area: 1 / 1;
   padding: 8px;
   pointer-events: none;
 }

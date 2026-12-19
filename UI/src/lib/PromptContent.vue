@@ -62,6 +62,20 @@ const caption = computed(() => {
   background: var(--basiq-color-surface-container);
 }
 
+/* ボケのカード内では、お題文の高さを引いた残りを画像に使う。 */
+.framed:has(> .prompt-image) {
+  display: grid;
+  align-self: stretch;
+  grid-template-rows: minmax(100px, 1fr) auto;
+}
+
+.framed .prompt-image {
+  contain: size;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
 .image-error {
   color: var(--basiq-color-content-subtle);
   font-size: 0.85rem;
@@ -80,5 +94,14 @@ const caption = computed(() => {
   max-width: 100%;
   max-height: 240px;
   object-fit: contain;
+}
+
+/* Markdown 内の画像にも、4:3 の枠内で本文 2 行分の余裕を持たせる。 */
+.framed .caption:has(img) {
+  container-type: inline-size;
+}
+
+.framed .caption :deep(img) {
+  max-height: calc(75cqi - 2lh);
 }
 </style>
