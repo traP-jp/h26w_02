@@ -4,6 +4,10 @@ package repository
 
 // GetJoke
 
+// DeleteJokeByMessageID
+
+// GetJokeByMessageID
+
 // ListJokes
 
 // ListPromptJokes
