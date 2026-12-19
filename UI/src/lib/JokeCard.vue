@@ -30,12 +30,7 @@ withDefaults(
         }}</strong>
       </span>
     </div>
-    <section
-      v-if="showPrompt"
-      class="prompt"
-      :class="{ 'prompt-text-only': !post.prompt.message.imageUrl }"
-      aria-label="お題"
-    >
+    <section v-if="showPrompt" class="prompt" aria-label="お題">
       <RouterLink
         class="prompt-link"
         :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
@@ -151,17 +146,25 @@ withDefaults(
     background-color 0.15s;
 }
 
-.prompt-text-only {
+/* API の imageUrl だけでは、本文に画像が表示されるとは限らない。 */
+.prompt:not(:has(img)) {
   border-color: var(--basiq-color-border-control);
-}
 
-.prompt-text-only::before {
-  position: absolute;
-  inset: 7px;
-  border: 1px solid var(--basiq-color-border-control);
-  content: '';
-  opacity: 0.65;
-  pointer-events: none;
+  &::before {
+    position: absolute;
+    inset: 7px;
+    border: 1px solid var(--basiq-color-border-control);
+    content: '';
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  .markdown-body {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px 36px 20px 24px;
+    text-align: left;
+  }
 }
 
 .prompt:hover,
@@ -195,13 +198,6 @@ withDefaults(
 .prompt .markdown-body {
   padding: 10px 36px 10px 12px;
   pointer-events: none;
-}
-
-.prompt-text-only .markdown-body {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 20px 36px 20px 24px;
-  text-align: left;
 }
 
 .prompt .markdown-body :deep(a) {
