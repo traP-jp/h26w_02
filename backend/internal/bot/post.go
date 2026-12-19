@@ -14,7 +14,7 @@ import (
 	"github.com/traPtitech/go-traq"
 )
 
-func (b *Bot)uploadImage(ctx context.Context, filename string, data []byte) (string, error) {
+func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (string, error) {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 
@@ -45,7 +45,7 @@ func (b *Bot)uploadImage(ctx context.Context, filename string, data []byte) (str
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Authorization", "Bearer "+ b.token)
+	req.Header.Set("Authorization", "Bearer "+b.token)
 	req.Header.Set("Content-Type", w.FormDataContentType())
 
 	resp, err := http.DefaultClient.Do(req)
@@ -68,13 +68,13 @@ func (b *Bot)uploadImage(ctx context.Context, filename string, data []byte) (str
 	return result.ID, nil
 }
 
-func(b *Bot)PostPrompt(
-		ctx context.Context,
-		body,//memo:これでimageNameと同じstring型になるらしい、知見
-		imageName string,
-		imageData []byte,
-		authorName string,
-	)(*traq.Message, error) {
+func (b *Bot) PostPrompt(
+	ctx context.Context,
+	body, //memo:これでimageNameと同じstring型になるらしい、知見
+	imageName string,
+	imageData []byte,
+	authorName string,
+) (*traq.Message, error) {
 	var parts []string
 
 	if trimmed := strings.TrimSpace(body); trimmed != "" {
@@ -107,11 +107,11 @@ func(b *Bot)PostPrompt(
 }
 
 func (b *Bot) PostJoke(
-		ctx context.Context, 
-		promptMessageID, 
-		body, 
-		authorName string,
-	) (*traq.Message, error) {
+	ctx context.Context,
+	promptMessageID,
+	body,
+	authorName string,
+) (*traq.Message, error) {
 	parts := []string{strings.TrimSpace(body)}
 
 	if authorName != "" {

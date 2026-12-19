@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/traPtitech/go-traq"
 	traqwsbot "github.com/traPtitech/traq-ws-bot"
@@ -103,69 +105,42 @@ func main() {
 	})
 
 	ctx := context.Background()
-
-	// 1. チャンネル一覧から #gps/ogiri の UUID を探す
 	chList, _, err := bot.API().ChannelApi.GetChannels(ctx).Execute()
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	var gpsID, ogiriID string
-	for _, ch := range chList.Public {
-		if !ch.ParentId.IsSet() || ch.ParentId.Get() == nil {
-			if ch.Name == "gps" {
-				gpsID = ch.Id
-			}
-		}
-	}
-	for _, ch := range chList.Public {
-		if ch.ParentId.Get() != nil && *ch.ParentId.Get() == gpsID && ch.Name == "ogiri" {
-			ogiriID = ch.Id
-		}
-	}
-
-	log.Printf("#gps/ogiri channelID = %s", ogiriID)
-
-	// 2. スタンプ一覧から :w: の UUID を探す
-	stamps, _, err := bot.API().StampApi.GetStamps(ctx).Execute()
-	if err != nil {
-		log.Fatal(err)
-	}
-	var wStampID string
-	for _, s := range stamps {
-		if s.Name == "w" {
-			wStampID = s.Id
-			break
-		}
-	}
-	log.Printf(":w: stampID = %s", wStampID)
 
 	//step2
-	msgs, resp, err := bot.API().
-		MessageApi.
-		GetMessages(ctx, ogiriID).
-		Limit(5).
-		Order("desc").
-		Execute()
+	channelID, err := findChannelID(chList.Public, "event/hackathon/26winter/02/test")
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	log.Printf("X-TRAQ-MORE = %s", resp.Header.Get("X-TRAQ-MORE"))
-	for _, m := range msgs {
-		var wCount, totalCount int32
-		for _, st := range m.Stamps {
-			totalCount += st.Count
-			if st.StampId == wStampID {
-				wCount += st.Count
-			}
-		}
-		log.Printf("id=%s w=%d total=%d content=%q", m.Id, wCount, totalCount, m.Content)
-	}
+	log.Printf("channelID = %s", channelID)
 
 	// 4. WebSocket 接続を開始（Ctrl+C で終了するまで待ち続ける）
 	log.Println("Bot starting...")
 	if err := bot.Start(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func findChannelID(channels []traq.Channel, path string) (string, error) {
+	parts := strings.Split(path, "/")
+
+	parentID := "" // 最初は親なし（ルート直下）から探す
+	for _, name := range parts {
+		found := ""
+		for _, ch := range channels {
+			chParent := ""
+			if ch.ParentId.Get() != nil {
+				chParent = *ch.ParentId.Get()
+			}
+			if chParent == parentID && ch.Name == name {
+				found = ch.Id
+				break
+			}
+		}
+		if found == "" {
+			return "", fmt.Errorf("channel not found: %s (missing %q)", path, name)
+		}
+		parentID = found // 見つかった ID を次の階層の親にする
+	}
+	return parentID, nil
 }

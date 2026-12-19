@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -9,17 +9,16 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+	"github.com/traPtitech/traq-ws-bot/payload"
+
 	"github.com/traP-jp/h26w_02/backend/internal/api"
+	"github.com/traP-jp/h26w_02/backend/internal/bot"
 	"github.com/traP-jp/h26w_02/backend/internal/database"
 	"github.com/traP-jp/h26w_02/backend/internal/handler"
-	"github.com/traP-jp/h26w_02/backend/internal/migration"
+	"github.com/traP-jp/h26w_02/backend/internal/repository"
 )
 
 func main() {
-	if os.Getenv("USE_MOCK") != "true" {
-		prepareDatabase()
-	}
-
 	e := echo.New()
 	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
@@ -40,42 +39,49 @@ func main() {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 	}))
 
+	if os.Getenv("USE_MOCK") == "true" {
+		api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
+	} else {
+		db := database.PrepareDatabase()
+		repo := repository.New(db)
+
+		ctx := context.Background()
+		token := os.Getenv("TRAQ_BOT_ACCESS_TOKEN")
+		if token != "" {
+			b, err := bot.New(
+				ctx,
+				os.Getenv("TRAQ_BOT_ACCESS_TOKEN"),
+				os.Getenv("TRAQ_OGIRI_CHANNEL_ID"),
+			)
+			if err != nil {
+				log.Fatal(err)
+			}
+
+			h := handler.New(
+				repo,
+				b,
+			)
+			//仮のmockハンドラ
+			_ = h
+
+			b.OnMessageCreated(func(p *payload.MessageCreated) {
+				log.Printf("[bot] channel=%s user=%s text=%q", p.Message.ChannelID, p.Message.User.Name, p.Message.PlainText)
+			})
+			go func() {
+				if err := b.Start(); err != nil {
+					log.Printf("bot stopped: %v", err)
+				}
+			}()
+		} else {
+			log.Print("Bot isnt awaked due to lack of token")
+		}
+	}
+
+	//仮のmockハンドラ
 	api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 
+
 	if err := e.Start(":8080"); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func prepareDatabase() {
-	dsn := os.Getenv("DB_DSN")
-	if dsn == "" {
-		user := os.Getenv("NS_MARIADB_USER")
-		password := os.Getenv("NS_MARIADB_PASSWORD")
-		host := os.Getenv("NS_MARIADB_HOSTNAME")
-		port := os.Getenv("NS_MARIADB_PORT")
-		dbName := os.Getenv("NS_MARIADB_DATABASE")
-
-		if user == "" || host == "" || port == "" || dbName == "" {
-			log.Fatal("DB_DSN or NS_MARIADB_* environment variables are required")
-		}
-
-		dsn = fmt.Sprintf(
-			"%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Asia%%2FTokyo",
-			user,
-			password,
-			host,
-			port,
-			dbName,
-		)
-	}
-
-	db, err := database.Open(dsn)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if err := migration.Migrate(db); err != nil {
 		log.Fatal(err)
 	}
 }
