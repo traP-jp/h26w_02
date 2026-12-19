@@ -1,5 +1,4 @@
 <script setup lang="ts">
-//import { ref } from 'vue'
 import { RouterView } from 'vue-router'
 
 import Sidebar from './components/Sidebar.vue'
@@ -7,11 +6,18 @@ import Sidebar from './components/Sidebar.vue'
 
 <style scoped>
 .main-construct {
-  display: flex;
+  display: grid;
+  grid-template-columns: clamp(240px, 25vw, 320px) minmax(0, 1fr);
   min-height: 100dvh;
 }
 .main {
-  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .main-construct {
+    display: block;
+  }
 }
 </style>
 

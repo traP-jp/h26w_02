@@ -1,102 +1,144 @@
 <script setup lang="ts">
-import { BasiqAvatar, BasiqCard } from 'basiq-ui'
-
 import wImage from '../assets/w.png'
 import type { components } from '../types/openapi'
-import { renderMarkdown } from './markdown'
-import 'katex/dist/katex.min.css'
+import MarkdownContent from './MarkdownContent.vue'
+import TraqAuthor from './TraqAuthor.vue'
 
-defineProps<{ post: components['schemas']['Joke'] }>()
-
-function formatPostDate(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('ja-JP', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }).format(date)
-}
+withDefaults(
+  defineProps<{
+    post: components['schemas']['Joke']
+    showPrompt?: boolean
+    rank?: number
+    rankMetric?: 'w' | 'total'
+  }>(),
+  { showPrompt: true, rankMetric: 'w' }
+)
 </script>
 
 <template>
-  <BasiqCard class="post-card">
-    <div class="post-content">
-      <section
-        class="prompt"
-        :class="{ 'prompt-text-only': !post.prompt.message.imageUrl }"
-        aria-label="お題"
+  <article class="post-card">
+    <div v-if="rank !== undefined" class="ranking-header">
+      <strong class="rank-badge">第{{ rank }}位</strong>
+      <span
+        class="rank-score"
+        :aria-label="`${rankMetric === 'w' ? '草スタンプ' : '全スタンプ'} ${rankMetric === 'w' ? post.wStampCount : post.totalStampCount} 件`"
       >
-        <a
-          class="prompt-link"
-          :href="`https://q.trap.jp/messages/${encodeURIComponent(post.prompt.message.id)}`"
-          :aria-label="`traQでお題を見る: ${post.prompt.message.content}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          ><span aria-hidden="true">↗</span></a
-        >
-        <div
-          class="markdown-body"
-          v-html="renderMarkdown(post.prompt.message.content)"
-        ></div>
-      </section>
-
-      <section class="answer" aria-label="ボケ">
-        <div
-          class="markdown-body answer-text"
-          v-html="renderMarkdown(post.message.content)"
-        ></div>
-      </section>
-
-      <footer class="post-footer">
-        <span class="w-count" :aria-label="`草スタンプ ${post.wStampCount} 件`">
-          <img :src="wImage" alt="" />
-          <strong>{{ post.wStampCount }}</strong>
-        </span>
-        <div class="author">
-          <BasiqAvatar
-            :src="`https://q.trap.jp/api/v3/public/icon/${encodeURIComponent(post.message.author?.name ?? 'BOT_ogiri')}`"
-            :name="post.message.author?.displayName ?? 'BOT_ogiri'"
-            alt=""
-            :size="20"
-          />
-          <span class="author-name">
-            {{ post.message.author?.displayName ?? 'BOT_ogiri'
-            }}<span v-if="post.message.author" class="author-handle">
-              (@{{ post.message.author.name }})</span
-            >
-          </span>
-          <time class="post-date" :datetime="post.message.createdAt">
-            {{ formatPostDate(post.message.createdAt) }}
-          </time>
-        </div>
-        <a
-          :href="`https://q.trap.jp/messages/${encodeURIComponent(post.message.id)}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          >traQで開く</a
-        >
-      </footer>
+        <img v-if="rankMetric === 'w'" :src="wImage" alt="" />
+        <span v-else class="rank-metric-label">All</span>
+        <strong>{{
+          rankMetric === 'w' ? post.wStampCount : post.totalStampCount
+        }}</strong>
+      </span>
     </div>
-  </BasiqCard>
+    <section
+      v-if="showPrompt"
+      class="prompt"
+      :class="{ 'prompt-text-only': !post.prompt.message.imageUrl }"
+      aria-label="お題"
+    >
+      <RouterLink
+        class="prompt-link"
+        :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
+        :aria-label="`このお題のボケを見る: ${post.prompt.message.content}`"
+        ><span aria-hidden="true">↗</span></RouterLink
+      >
+      <MarkdownContent
+        class="markdown-body"
+        :content="post.prompt.message.content"
+      />
+    </section>
+
+    <section class="answer" aria-label="ボケ">
+      <MarkdownContent
+        class="markdown-body answer-text"
+        :content="post.message.content"
+      />
+    </section>
+
+    <footer class="post-footer">
+      <span class="w-count" :aria-label="`草スタンプ ${post.wStampCount} 件`">
+        <img :src="wImage" alt="" />
+        <strong>{{ post.wStampCount }}</strong>
+      </span>
+      <div class="author">
+        <TraqAuthor :author="post.message.author" />
+      </div>
+      <a
+        v-if="!post.message.id.startsWith('demo-')"
+        :href="`https://q.trap.jp/messages/${encodeURIComponent(post.message.id)}`"
+        target="_blank"
+        rel="noopener noreferrer"
+        >traQで開く</a
+      >
+    </footer>
+  </article>
 </template>
 
 <style scoped>
 .post-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--post-card-max-width);
   min-width: 0;
+  padding: var(--basiq-space-300) var(--basiq-space-400);
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 8px;
   background: var(--basiq-color-surface-base);
+  color: var(--basiq-color-content-default);
+  font-family: var(--basiq-font-family-sans);
+  overflow: hidden;
 }
 
-.post-content {
+.ranking-header {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--basiq-color-border-separator);
+  border-radius: 6px;
+  background: var(--basiq-color-surface-container);
+  color: var(--basiq-color-content-default);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.rank-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--basiq-color-content-subtle);
+  font-size: 0.85rem;
+}
+
+.rank-score img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.rank-score strong {
+  color: var(--basiq-color-content-default);
+  font-size: 1rem;
+}
+
+.rank-metric-label {
+  font-weight: 600;
 }
 
 .prompt {
   position: relative;
+  display: grid;
+  align-items: center;
   min-width: 0;
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 8px;
@@ -186,8 +228,12 @@ function formatPostDate(value: string): string {
 }
 
 .answer {
-  border-top: 1px solid var(--border);
+  min-width: 0;
   padding-top: 10px;
+}
+
+.answer:first-child {
+  padding-top: 0;
 }
 
 .answer-text {
@@ -195,11 +241,13 @@ function formatPostDate(value: string): string {
   font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.35;
+  text-align: center;
 }
 
 .markdown-body {
   min-width: 0;
   overflow-wrap: anywhere;
+  overflow-x: auto;
 }
 
 .markdown-body :deep(> :last-child) {
@@ -229,21 +277,11 @@ function formatPostDate(value: string): string {
 .author {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
   justify-self: end;
   justify-content: flex-end;
+  width: min(100%, 22ch);
   min-width: 0;
   text-align: right;
-}
-
-.author-name {
-  color: var(--text-h);
-  overflow-wrap: anywhere;
-}
-
-.post-date {
-  white-space: nowrap;
 }
 
 .post-footer a {

@@ -8,6 +8,7 @@ import Ranking from '../components/Ranking.vue'
 import Serch from '../components/Serch.vue'
 import ViewOdai from '../components/ViewOdai.vue'
 import ViewPosts from '../components/ViewPosts.vue'
+import ViewPromptJokes from '../components/ViewPromptJokes.vue'
 //import OdaiPage from '../views/GrammarPage.vue'
 
 const routes = [
@@ -15,6 +16,7 @@ const routes = [
   { path: '/hello', component: HelloWorld },
   { path: '/odai', component: ViewOdai },
   { path: '/odai/post', component: PostOdai },
+  { path: '/odai/:promptId', name: 'prompt-jokes', component: ViewPromptJokes },
   { path: '/boke', component: HelloWorld },
   { path: '/boke/post', component: PostBoke },
   { path: '/search', component: Serch },

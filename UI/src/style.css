@@ -1,4 +1,8 @@
 :root {
+  /* Three 360px cards, two 12px gaps, and 24px gutters on each side. */
+  --posts-layout-max-width: 1152px;
+  --post-card-max-width: 360px;
+
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;
@@ -32,6 +36,15 @@
   @media (max-width: 1024px) {
     font-size: 16px;
   }
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.katex-display > .katex {
+  white-space: normal;
 }
 
 @media (prefers-color-scheme: dark) {

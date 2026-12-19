@@ -26,3 +26,7 @@ dist-ssr
 
 # Local docs
 /docs/
+
+# Local traQ exports
+/gps-ogiri-*.json
+/UI/src/data/gpsOgiriPrompts.json
