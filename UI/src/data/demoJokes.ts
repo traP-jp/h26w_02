@@ -77,6 +77,24 @@ export const demoJokes: Joke[] = [
   ),
   demoJoke(
     demoMessage(
+      '01a2729f-12eb-76f9-9136-b8165d2cc733',
+      'お題「『闇鍋の神回』で起きたこととは」',
+      'fe037eb8-5790-4b3c-b22a-e1eb163ebf7d',
+      'cobalt',
+      '2026-12-14T03:35:57.422949Z'
+    ),
+    {
+      id: 'demo-answer',
+      content: '全員が鍋を持ってきたので、鍋の中から鍋が出てきた。',
+      author: null,
+      imageUrl: null,
+      createdAt: '2026-12-14T04:20:00Z'
+    },
+    10,
+    29
+  ),
+  demoJoke(
+    demoMessage(
       '01a234eb-6bd4-71aa-8983-00dd6b57394f',
       'お題「掃除担当、洗濯担当みたいに、絶対に必要ない役割の人が居るシェアハウス」',
       'fe037eb8-5790-4b3c-b22a-e1eb163ebf7d',
@@ -129,4 +147,43 @@ export const demoJokes: Joke[] = [
     11,
     11
   )
+].sort((a, b) => b.message.createdAt.localeCompare(a.message.createdAt))
+
+// デモは全6件なので、3件ずつに分けて追加読み込みを確認できるようにする。
+export function getDemoJokePage(
+  cursor?: string
+): components['schemas']['JokePage'] {
+  const start = Number(cursor ?? 0)
+  const end = start + 3
+  return {
+    items: demoJokes.slice(start, end),
+    nextCursor: end < demoJokes.length ? String(end) : null
+  }
+}
+
+// お題一覧の2ページ目と、まだボケがないお題の表示を確認するためのサンプル。
+const unanswered = [
+  'こんな図書館は嫌だ。どんな図書館？',
+  '月面のコンビニにだけ売っているもの',
+  '猫が駅長になって最初に変えたこと',
+  '未来の運動会に追加された競技とは？',
+  '魔王が勇者に送った不在票に書かれていた一言',
+  '世界一静かな遊園地の目玉アトラクション'
+].map((text, index) => {
+  const id = `demo-prompt-${index}`
+  return {
+    id,
+    message: {
+      id,
+      content: `お題「${text}」`,
+      imageUrl: null,
+      author: null,
+      createdAt: '2026-11-01T00:00:00Z'
+    }
+  }
+})
+
+export const demoPrompts: components['schemas']['Prompt'][] = [
+  ...new Map(demoJokes.map(({ prompt }) => [prompt.id, prompt])).values(),
+  ...unanswered
 ]

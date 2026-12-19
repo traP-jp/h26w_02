@@ -1,22 +1,31 @@
 import { ref } from 'vue'
 
 import { getAllJokes } from '../api/joke'
-import { demoJokes } from '../data/demoJokes'
+import { getDemoJokePage } from '../data/demoJokes'
 import type { components } from '../types/openapi'
 
 type Joke = components['schemas']['Joke']
 
 export function useJokes(useDemo = false) {
   const items = ref<Joke[]>([])
-  const loading = ref(true)
+  // undefined は初回、null は最後のページまで読み込み済み。
+  const nextCursor = ref<string | null>()
+  const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function fetchJokes() {
+  async function loadNextPage() {
+    const cursor = nextCursor.value
+    if (loading.value || cursor === null) return
+
     loading.value = true
     error.value = null
 
     try {
-      items.value = useDemo ? demoJokes : (await getAllJokes()).items
+      const page = useDemo
+        ? getDemoJokePage(cursor)
+        : await getAllJokes({ cursor })
+      items.value.push(...page.items)
+      nextCursor.value = page.nextCursor
     } catch {
       error.value = '投稿を読み込めませんでした。'
     } finally {
@@ -24,5 +33,5 @@ export function useJokes(useDemo = false) {
     }
   }
 
-  return { items, loading, error, fetchJokes }
+  return { items, nextCursor, loading, error, loadNextPage }
 }
