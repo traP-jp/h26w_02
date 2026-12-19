@@ -65,6 +65,9 @@ func main() {
 			_ = h
 
 			b.OnMessageCreated(func(p *payload.MessageCreated) {
+				if !p.Message.User.Bot && p.Message.PlainText == "!ping" {
+					b.ReplyPong()
+				}
 				log.Printf("[bot] channel=%s user=%s text=%q", p.Message.ChannelID, p.Message.User.Name, p.Message.PlainText)
 			})
 			go func() {
@@ -75,10 +78,9 @@ func main() {
 		} else {
 			log.Print("Bot isnt awaked due to lack of token")
 		}
+		//仮のmockハンドラ
+		api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 	}
-
-	//仮のmockハンドラ
-	api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 
 	if err := e.Start(":8080"); err != nil {
 		log.Fatal(err)

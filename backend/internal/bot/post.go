@@ -133,3 +133,15 @@ func (b *Bot) PostJoke(
 	}
 	return msg, nil
 }
+
+func (b *Bot) ReplyPong() error {
+	_, _, err := b.Ws.API().
+		MessageApi.
+		PostMessage(context.Background(), b.originalChannel).
+		PostMessageRequest(traq.PostMessageRequest{
+			Content: "pong!",
+		}).
+		Execute()
+
+	return err
+}
