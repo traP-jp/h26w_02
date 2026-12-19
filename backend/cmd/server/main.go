@@ -80,7 +80,6 @@ func main() {
 	//仮のmockハンドラ
 	api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 
-
 	if err := e.Start(":8080"); err != nil {
 		log.Fatal(err)
 	}
