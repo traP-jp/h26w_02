@@ -1,65 +1,175 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-import { BasiqChoiceGroup, BasiqChoiceGroupItem } from 'basiq-ui'
-import { NCard, NFlex, NH1 } from 'naive-ui'
+import {
+  BasiqChoiceGroup,
+  BasiqChoiceGroupItem,
+  BasiqContainer
+} from 'basiq-ui'
 
 import { useRanking } from '../composables/useRanking'
+import { useDemo } from '../config'
+import JokeCard from '../lib/JokeCard.vue'
 import type { RankingMetric } from '../types/statistics'
 
-const scope = ref<RankingMetric>('w')
-const { items, loading, error, fetchRanking } = useRanking()
+const metric = ref<RankingMetric>('w')
+const {
+  items,
+  nextCursor,
+  loading,
+  loadingMore,
+  error,
+  moreError,
+  fetchRanking,
+  loadMore
+} = useRanking(useDemo)
 
-watch(
-  scope,
-  metric => {
-    fetchRanking({ limit: 5, metric })
-  },
-  { immediate: true }
-)
+watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
+  immediate: true
+})
 </script>
 
 <template>
-  <NCard class="ranking-card" :bordered="false">
-    <NFlex vertical>
-      <NH1>ランキング</NH1>
-      <div>検索範囲</div>
-      <BasiqChoiceGroup
-        v-model="scope"
-        aria-label="表示内容"
-        :allowEmptySelection="false"
-        :disabled="false"
-        loop
-        orientation="horizontal"
-      >
-        <BasiqChoiceGroupItem value="w" aria-label="w">
-          :w:
-        </BasiqChoiceGroupItem>
-        <BasiqChoiceGroupItem value="total" aria-label="すべての反応">
-          All
-        </BasiqChoiceGroupItem>
-      </BasiqChoiceGroup>
-      <div v-if="loading">読み込み中...</div>
-      <div v-else-if="error">{{ error }}</div>
-      <div v-else-if="items.length === 0">データがありません</div>
-      <NFlex v-else class="ranking-result" vertical :size="12">
-        <div v-for="(item, index) in items" :key="item.id">
-          <div>第{{ index + 1 }}位</div>
-          <div>お題:{{ item.prompt.message.content }}</div>
-          <div>{{ item.message.content }}</div>
-          <div>
-            ({{
-              item.message.author ? item.message.author.displayName : '匿名'
-            }})
-          </div>
+  <div class="ranking-surface">
+    <BasiqContainer class="ranking-page">
+      <section aria-label="ボケのランキング">
+        <h1>ランキング</h1>
+        <p class="ranking-description">
+          全期間のボケをスタンプ数で並べています。
+        </p>
+
+        <BasiqChoiceGroup
+          v-model="metric"
+          aria-label="ランキングの基準"
+          :allowEmptySelection="false"
+          orientation="horizontal"
+        >
+          <BasiqChoiceGroupItem value="w" aria-label="草スタンプ数"
+            >:w:</BasiqChoiceGroupItem
+          >
+          <BasiqChoiceGroupItem value="total" aria-label="全スタンプ数"
+            >All</BasiqChoiceGroupItem
+          >
+        </BasiqChoiceGroup>
+
+        <p v-if="loading" class="status" role="status">読み込み中...</p>
+        <div v-else-if="error" class="status" role="alert">
+          <p>{{ error }}</p>
+          <button type="button" @click="fetchRanking({ metric, limit: 5 })">
+            再読み込み
+          </button>
         </div>
-      </NFlex>
-    </NFlex>
-  </NCard>
+        <p v-else-if="items.length === 0" class="status">
+          ランキングはまだありません。
+        </p>
+        <template v-else>
+          <ol class="ranking-list">
+            <li
+              v-for="(item, index) in items"
+              :key="item.id"
+              class="ranked-joke"
+            >
+              <JokeCard
+                :post="item"
+                :rank="index + 1"
+                :rank-metric="metric"
+                class="rank-card"
+              />
+            </li>
+          </ol>
+          <p v-if="moreError" class="status" role="alert">{{ moreError }}</p>
+          <button
+            v-if="nextCursor"
+            class="more-button"
+            type="button"
+            :disabled="loadingMore"
+            @click="loadMore"
+          >
+            {{ loadingMore ? '読み込み中...' : 'もっと見る' }}
+          </button>
+        </template>
+      </section>
+    </BasiqContainer>
+  </div>
 </template>
 
 <style scoped>
-.ranking-result {
-  margin: 10px;
+.ranking-surface {
+  min-height: 100dvh;
+  background: var(--basiq-color-surface-container);
+}
+
+.ranking-page {
+  box-sizing: border-box;
+  max-width: var(--posts-layout-max-width);
+  padding-inline: 24px;
+  padding-block: 16px 32px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+}
+
+.ranking-description {
+  margin-bottom: 16px;
+  color: var(--basiq-color-content-subtle);
+  font-size: 0.9rem;
+}
+
+.status {
+  margin-top: 16px;
+}
+
+.status button,
+.more-button {
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--basiq-color-border-control);
+  border-radius: 8px;
+  background: var(--basiq-color-surface-base);
+  color: var(--basiq-color-content-default);
+  cursor: pointer;
+}
+
+.more-button:disabled {
+  cursor: wait;
+}
+
+.ranking-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranked-joke {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rank-card {
+  flex: 1;
+}
+
+@media (max-width: 699px) {
+  .ranking-list {
+    grid-template-columns: 1fr;
+  }
+
+  .ranked-joke {
+    box-sizing: border-box;
+    width: min(100%, var(--post-card-max-width));
+    justify-self: center;
+  }
+}
+
+@media (max-width: 479px) {
+  .ranking-page {
+    padding-inline: 16px;
+  }
 }
 </style>

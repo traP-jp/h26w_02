@@ -1,0 +1,34 @@
+.breakable-katex {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.breakable-katex.is-broken {
+  /* Let surrounding prose share the first and last lines in reading order. */
+  display: inline;
+}
+
+.breakable-katex-line {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.breakable-katex-line:last-child {
+  /* KaTeX glyphs can extend below the final line box. */
+  padding-bottom: 0.4em;
+}
+
+.breakable-katex.is-overflowing {
+  /* An indivisible glyph, frame or prohibited break may exceed the card. */
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* KaTeX offsets the 2px Safari baseline cell with a negative margin.
+   Reserve that space when prose can sit beside the formula or a line. */
+.breakable-katex:not(.is-broken, .is-overflowing):has(.vlist-t2),
+.breakable-katex-line:has(.vlist-t2) {
+  padding-right: 2px;
+}

@@ -26,12 +26,10 @@ const menus = [
 .sidebar {
   position: sticky;
   top: 0;
-  width: 22%;
   height: 100dvh;
   background: var(--yellow);
   padding: 20px;
   box-sizing: border-box;
-  flex-shrink: 0;
   overflow-y: auto;
 }
 
@@ -60,5 +58,36 @@ const menus = [
 
 .sidebar ul {
   padding-left: 0;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 8px 16px;
+    overflow-y: visible;
+  }
+
+  .sidebar > div {
+    display: none;
+  }
+
+  .sidebar ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .sidebar-item {
+    flex: none;
+    margin: 0;
+  }
+
+  .sidebar-item a {
+    padding: 8px 12px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
 }
 </style>
