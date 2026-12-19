@@ -267,6 +267,36 @@ function revealInvalidField(event: Event) {
 .search-tabs {
   --basiq-color-tabs-content-background: transparent;
   --basiq-color-focus-ring: var(--basiq-color-content-default);
+  --basiq-color-tabs-trigger-content-unselected-rest: light-dark(#606060, #ccc);
+  --basiq-color-tabs-trigger-content-selected-rest: var(
+    --basiq-color-content-default
+  );
+  --basiq-color-tabs-trigger-content-selected-hover: var(
+    --basiq-color-content-default
+  );
+  --basiq-color-tabs-trigger-content-selected-pressed: var(
+    --basiq-color-content-default
+  );
+  --basiq-color-tabs-trigger-background-selected-rest: light-dark(
+    #dcdcdc,
+    #555
+  );
+  --basiq-color-tabs-trigger-background-selected-hover: light-dark(
+    #d0d0d0,
+    #606060
+  );
+  --basiq-color-tabs-trigger-background-selected-pressed: light-dark(
+    #c4c4c4,
+    #707070
+  );
+  --basiq-color-tabs-trigger-background-unselected-hover: light-dark(
+    #e8e8e8,
+    #404040
+  );
+  --basiq-color-tabs-trigger-background-unselected-pressed: light-dark(
+    #ddd,
+    #505050
+  );
 }
 
 .search-toolbar {
@@ -277,14 +307,7 @@ function revealInvalidField(event: Event) {
 }
 
 .search-tabs :deep([role='tab'][data-state='active']) {
-  background: var(--basiq-color-surface-muted);
-  color: var(--basiq-color-content-default);
   font-weight: 600;
-}
-
-.search-tabs :deep([role='tab']:hover) {
-  background: var(--basiq-color-border-separator);
-  color: var(--basiq-color-content-default);
 }
 
 .search-tabs :deep([role='tabpanel']) {
