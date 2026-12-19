@@ -15,12 +15,11 @@ import OdaiCard from '../lib/OdaiCard.vue'
 import type { SearchJokesSort } from '../types/statistics'
 
 const tabs = [
-  { label: 'すべて', value: 'all' },
   { label: 'お題', value: 'prompts' },
   { label: 'ボケ', value: 'jokes' }
 ]
 const uuidPattern = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'
-const tab = ref('all')
+const tab = ref('prompts')
 const keyword = ref('')
 const authorId = ref('')
 const promptId = ref('')
@@ -58,12 +57,7 @@ function resetFilters() {
 }
 
 function handleSearch() {
-  const q = keyword.value.trim()
-  if (tab.value === 'all') {
-    if (q) startSearch({ target: 'all', params: { q } })
-    return
-  }
-  const params = { q, authorId: authorId.value }
+  const params = { q: keyword.value.trim(), authorId: authorId.value }
   if (tab.value === 'prompts') {
     startSearch({ target: 'prompts', params })
   } else {
@@ -83,9 +77,10 @@ function handleSearch() {
 watch(
   tab,
   () => {
-    if (!keyword.value.trim() && (tab.value === 'all' || !hasFilters.value)) {
-      startSearch()
-    } else if (form.value?.reportValidity()) {
+    if (
+      (keyword.value.trim() || hasFilters.value) &&
+      form.value?.reportValidity()
+    ) {
       handleSearch()
     } else {
       startSearch()
@@ -118,13 +113,7 @@ function revealInvalidField(event: Event) {
           :input-props="{ 'aria-label': 'キーワード' }"
           clearable
         />
-        <NButton
-          attr-type="submit"
-          color="#50555b"
-          :disabled="tab === 'all' && !keyword.trim()"
-        >
-          検索
-        </NButton>
+        <NButton attr-type="submit" color="#50555b"> 検索 </NButton>
       </NInputGroup>
       <BasiqTabsRoot v-model="tab" class="search-tabs">
         <div class="search-toolbar">
@@ -137,7 +126,6 @@ function revealInvalidField(event: Event) {
             >
           </BasiqTabsList>
           <button
-            v-if="tab !== 'all'"
             type="button"
             class="filter-toggle"
             aria-controls="search-filters"
@@ -158,12 +146,7 @@ function revealInvalidField(event: Event) {
           :key="panel.value"
           :value="panel.value"
         >
-          <div
-            v-if="tab !== 'all'"
-            v-show="filtersOpen"
-            id="search-filters"
-            class="filters"
-          >
+          <div v-show="filtersOpen" id="search-filters" class="filters">
             <div class="filter-fields">
               <template v-if="tab === 'jokes'">
                 <label
@@ -264,13 +247,7 @@ function revealInvalidField(event: Event) {
                   : '指定した条件'
               }}に一致する投稿はありません。
             </p>
-            <p v-else-if="!submitted" class="hint">
-              {{
-                tab === 'all'
-                  ? '「お題」か「ボケ」を選ぶと、詳細条件を指定できます。'
-                  : 'キーワードを入力せずに詳細条件だけでも検索できます。'
-              }}
-            </p>
+            <p v-else-if="!submitted" class="hint">条件を指定してください</p>
           </div>
         </BasiqTabsContent>
       </BasiqTabsRoot>

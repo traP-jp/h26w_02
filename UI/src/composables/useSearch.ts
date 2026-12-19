@@ -1,16 +1,14 @@
 import { onScopeDispose, ref, shallowRef } from 'vue'
 
-import { search, searchJokes, searchPrompts } from '../api/statistics'
+import { searchJokes, searchPrompts } from '../api/statistics'
 import type {
   SearchHit,
   SearchJokesParams,
-  SearchParams,
   SearchPromptsParams,
   SearchResponse
 } from '../types/statistics'
 
 type SearchQuery =
-  | { target: 'all'; params: SearchParams }
   | { target: 'prompts'; params: SearchPromptsParams }
   | { target: 'jokes'; params: SearchJokesParams }
 
@@ -20,8 +18,6 @@ async function fetchPage(
   signal: AbortSignal
 ): Promise<SearchResponse> {
   switch (query.target) {
-    case 'all':
-      return search({ ...query.params, cursor }, { signal })
     case 'prompts': {
       const page = await searchPrompts({ ...query.params, cursor }, { signal })
       return {
