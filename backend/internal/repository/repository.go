@@ -11,4 +11,3 @@ func New(db *gorm.DB) *Repository {
 		db: db,
 	}
 }
-
