@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 
 import { getAllJokes } from '../api/joke'
-import { demoData } from '../config'
 import type { components } from '../types/openapi'
 
 type Joke = components['schemas']['Joke']
@@ -21,9 +20,7 @@ export function useJokes() {
     error.value = null
 
     try {
-      const page = demoData
-        ? (await demoData).getDemoJokePage(cursor)
-        : await getAllJokes({ cursor })
+      const page = await getAllJokes({ cursor })
       items.value.push(...page.items)
       nextCursor.value = page.nextCursor
     } catch {

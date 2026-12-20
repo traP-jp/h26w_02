@@ -47,6 +47,9 @@ export async function searchPrompts(
   if (query.authorId !== undefined && query.authorId !== '') {
     params.set('authorId', query.authorId)
   }
+  if (query.anonymous !== undefined) {
+    params.set('anonymous', String(query.anonymous))
+  }
   setPaginationParams(params, query)
 
   return apiGet<promptResponse>(withQuery('/search/prompts', params), options)

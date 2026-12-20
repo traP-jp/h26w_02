@@ -25,5 +25,8 @@ export async function postJoke(
   promptId: string,
   request: createJokeRequest
 ): Promise<joke> {
-  return apiPost<joke, createJokeRequest>(`/prompts/${promptId}/jokes`, request)
+  return apiPost<joke, createJokeRequest>(
+    `/prompts/${encodeURIComponent(promptId)}/jokes`,
+    request
+  )
 }

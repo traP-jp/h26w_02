@@ -1,26 +1,27 @@
 <script setup lang="ts">
-import wImage from '../assets/w.png'
 import type { components } from '../types/openapi'
 import MarkdownContent from './MarkdownContent.vue'
 import PromptContent from './PromptContent.vue'
+import StampCount from './StampCount.vue'
 import TraqAuthor from './TraqAuthor.vue'
 
 withDefaults(
   defineProps<{
     post: components['schemas']['Joke']
-    showPrompt?: boolean
+    showPromptLink?: boolean
     rank?: number
     rankMetric?: 'w' | 'total'
   }>(),
-  { showPrompt: true, rankMetric: 'w' }
+  { showPromptLink: true, rankMetric: 'w' }
 )
 </script>
 
 <template>
   <article class="post-card">
     <strong v-if="rank !== undefined" class="rank-badge">第{{ rank }}位</strong>
-    <section v-if="showPrompt" class="prompt" aria-label="お題">
+    <section class="prompt" aria-label="お題">
       <RouterLink
+        v-if="showPromptLink"
         class="prompt-link"
         :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
         :aria-label="`このお題のボケを見る: ${post.prompt.message.content || '画像のお題'}`"
@@ -40,21 +41,11 @@ withDefaults(
     </section>
 
     <footer class="post-footer">
-      <span class="stamp-count">
-        <template v-if="rankMetric === 'total'">
-          <span class="stamp-label">スタンプ数</span>
-          <strong>{{ post.totalStampCount }}</strong>
-        </template>
-        <template v-else>
-          <img :src="wImage" alt="草スタンプ" />
-          <strong>{{ post.wStampCount }}</strong>
-        </template>
-      </span>
+      <StampCount :post="post" :metric="rankMetric" />
       <div class="author">
-        <TraqAuthor :author="post.message.author" />
+        <TraqAuthor :author="post.message.author" fallback-name="BOT_boQete" />
       </div>
       <a
-        v-if="!post.message.id.startsWith('demo-')"
         :href="`https://q.trap.jp/messages/${encodeURIComponent(post.message.id)}`"
         target="_blank"
         rel="noopener noreferrer"
@@ -126,8 +117,7 @@ withDefaults(
   pointer-events: none;
 }
 
-.prompt:hover,
-.prompt:focus-within {
+.prompt:has(.prompt-link:hover, .prompt-link:focus-visible) {
   background: var(--basiq-color-button-background-neutral-outline-hover);
 }
 
@@ -157,9 +147,12 @@ withDefaults(
   grid-area: 1 / 1;
   box-sizing: border-box;
   width: 100%;
-  padding: 20px 36px 20px 24px;
+  padding: 20px 24px;
   text-align: left;
-  pointer-events: none;
+}
+
+.prompt-link + .markdown-body {
+  padding-right: 36px;
 }
 
 .prompt:has(img) .markdown-body {
@@ -172,36 +165,9 @@ withDefaults(
   pointer-events: auto;
 }
 
-.stamp-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  color: var(--text-h);
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.stamp-label {
-  color: var(--basiq-color-content-subtle);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.stamp-count img {
-  display: block;
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
 .answer {
   min-width: 0;
   padding-top: 10px;
-}
-
-.answer:first-child {
-  padding-top: 0;
 }
 
 .answer-text {

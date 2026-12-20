@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 
 import { getRanking } from '../api/statistics'
-import { demoData } from '../config'
 import type { joke } from '../types/joke'
 import type { RankingMetric, RankingParams } from '../types/statistics'
 
@@ -16,9 +15,8 @@ export function useRanking() {
   let limit = 5
   let requestVersion = 0
 
-  async function getPage(cursor?: string) {
-    const query = { metric, limit, cursor }
-    return demoData ? (await demoData).getDemoRanking(query) : getRanking(query)
+  function getPage(cursor?: string) {
+    return getRanking({ metric, limit, cursor })
   }
 
   async function fetchRanking(params: RankingParams = {}) {

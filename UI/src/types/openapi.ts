@@ -21,6 +21,132 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/stamps/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** 草スタンプの連携状態を確認 */
+    get: operations['getStampSession']
+    put?: never
+    post?: never
+    /** 草スタンプの連携を解除 */
+    delete: operations['disconnectStamps']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/stamps/connect': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** 本人として草スタンプを押すための認可を開始 */
+    post: operations['connectStamps']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/stamps/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** traQ の認可結果を受け取る */
+    get: operations['completeStampAuth']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/jokes/{jokeId}/w': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** ボケの traQ メッセージに本人として草スタンプを1個追加 */
+    post: operations['addWStamp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * ログイン中のユーザー情報を取得
+     * @description 認証済みのユーザーを特定できない場合は 401 を返す。
+     */
+    get: operations['getMe']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * ユーザー一覧を取得
+     * @description name を指定した場合は traQ のユーザー名が完全一致するユーザーに絞る。省略時は全件を返す。0 件の場合は 200 で空の配列を返す。
+     */
+    get: operations['listUsers']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/users/{userId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** UUID からユーザー情報を取得 */
+    get: operations['getUser']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/prompts': {
     parameters: {
       query?: never
@@ -39,6 +165,26 @@ export interface paths {
      * @description traQ が投稿を受理し、メッセージ ID を取得した後に 201 を返す。
      */
     post: operations['createPrompt']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/prompts/current': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * traQ の #gps/ogiri で現在のお題を取得
+     * @description traQ の #gps/ogiri のメッセージのうち、お題に該当する最新の1件を返す。 ボケや雑談を除外し、投稿時刻が同じ場合はお題 ID の降順で選ぶ。 id は POST /prompts/{promptId}/jokes に指定できる boQete のお題 ID、 message.id は元の traQ メッセージ ID とする。
+     */
+    get: operations['getCurrentPrompt']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -193,6 +339,24 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    StampSession: {
+      available: boolean
+      connected: boolean
+      /** Format: uuid */
+      userId?: string
+    }
+    /** @description traQ のユーザー情報 */
+    User: {
+      /**
+       * Format: uuid
+       * @description traQ ユーザーの UUID
+       */
+      id: string
+      /** @description traQ のユーザー名 */
+      name: string
+      /** @description traQ の表示名 */
+      displayName: string
+    }
     Message: {
       /**
        * Format: uuid
@@ -335,6 +499,15 @@ export interface components {
         'application/json': components['schemas']['Error']
       }
     }
+    /** @description 指定のユーザーが存在しない */
+    UserNotFound: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['Error']
+      }
+    }
     /** @description 指定のお題が存在しない */
     PromptNotFound: {
       headers: {
@@ -416,6 +589,215 @@ export interface operations {
       500: components['responses']['InternalError']
     }
   }
+  getStampSession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description HARD 認証と traQ 連携の状態 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['StampSession']
+        }
+      }
+      500: components['responses']['InternalError']
+    }
+  }
+  disconnectStamps: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 解除済み */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      403: components['responses']['Forbidden']
+      /** @description traQ 側の失効処理に失敗 */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  connectStamps: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description traQ の認可画面 URL */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            /** Format: uri */
+            url: string
+          }
+        }
+      }
+      403: components['responses']['Forbidden']
+    }
+  }
+  completeStampAuth: {
+    parameters: {
+      query?: {
+        state?: string
+        code?: string
+        error?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 認可結果を UI に通知 */
+      303: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  addWStamp: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        jokeId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 追加済み */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      401: components['responses']['Unauthorized']
+      403: components['responses']['Forbidden']
+      /** @description 対象のボケまたは対応する traQ メッセージが見つからない */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description 連続した操作 */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description traQ での処理結果を確認できない */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  getMe: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User']
+        }
+      }
+      401: components['responses']['Unauthorized']
+      500: components['responses']['InternalError']
+    }
+  }
+  listUsers: {
+    parameters: {
+      query?: {
+        /** @description traQ のユーザー名 */
+        name?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User'][]
+        }
+      }
+      400: components['responses']['BadRequest']
+      500: components['responses']['InternalError']
+    }
+  }
+  getUser: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description traQ ユーザーの UUID */
+        userId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['User']
+        }
+      }
+      400: components['responses']['BadRequest']
+      404: components['responses']['UserNotFound']
+      500: components['responses']['InternalError']
+    }
+  }
   listPrompts: {
     parameters: {
       query?: {
@@ -473,6 +855,43 @@ export interface operations {
       415: components['responses']['UnsupportedMediaType']
       500: components['responses']['InternalError']
       502: components['responses']['TraqPublishFailed']
+    }
+  }
+  getCurrentPrompt: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description 現在のお題 */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Prompt']
+        }
+      }
+      /** @description 該当するお題がない */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      500: components['responses']['InternalError']
+      /** @description traQ からお題を取得できなかった */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
     }
   }
   getPrompt: {
@@ -637,6 +1056,8 @@ export interface operations {
         q?: components['parameters']['SearchQuery']
         /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
         authorId?: components['parameters']['AuthorId']
+        /** @description true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。 */
+        anonymous?: boolean
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
         /** @description 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。 */

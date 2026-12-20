@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { ApiError } from '../api/client'
 import { getJoke } from '../api/joke'
 import { getPrompt } from '../api/prompt'
-import { demoData } from '../config'
 import type { components } from '../types/openapi'
 
 type Prompt = components['schemas']['Prompt']
@@ -32,23 +31,14 @@ export function usePromptJokes() {
     moreError.value = null
 
     try {
-      if (demoData) {
-        const { demoJokes, demoPrompts } = await demoData
-        if (version !== requestVersion) return
-        const found = demoPrompts.find(item => item.id === promptId)
-        if (!found) throw new ApiError(404, 'お題が見つかりません。')
-        prompt.value = found
-        jokes.value = demoJokes.filter(joke => joke.prompt.id === promptId)
-      } else {
-        const [found, page] = await Promise.all([
-          getPrompt(promptId),
-          getJoke(promptId)
-        ])
-        if (version !== requestVersion) return
-        prompt.value = found
-        jokes.value = page.items
-        nextCursor.value = page.nextCursor
-      }
+      const [found, page] = await Promise.all([
+        getPrompt(promptId),
+        getJoke(promptId)
+      ])
+      if (version !== requestVersion) return
+      prompt.value = found
+      jokes.value = page.items
+      nextCursor.value = page.nextCursor
     } catch (e) {
       if (version !== requestVersion) return
       error.value =
@@ -58,6 +48,14 @@ export function usePromptJokes() {
     } finally {
       if (version === requestVersion) loading.value = false
     }
+  }
+
+  function addJoke(created: Joke) {
+    if (created.prompt.id !== activePromptId) return
+    jokes.value = [
+      created,
+      ...jokes.value.filter(joke => joke.id !== created.id)
+    ]
   }
 
   async function loadMoreJokes() {
@@ -70,7 +68,9 @@ export function usePromptJokes() {
     try {
       const page = await getJoke(activePromptId, cursor)
       if (version !== requestVersion) return
-      jokes.value = [...jokes.value, ...page.items]
+      // 新着を先頭に追加すると、オフセット式のカーソルでは前のページの末尾が再度返る。
+      const loaded = new Set(jokes.value.map(joke => joke.id))
+      jokes.value.push(...page.items.filter(joke => !loaded.has(joke.id)))
       nextCursor.value = page.nextCursor
     } catch {
       if (version === requestVersion) {
@@ -90,6 +90,7 @@ export function usePromptJokes() {
     loadingMore,
     moreError,
     fetchPromptJokes,
+    addJoke,
     loadMoreJokes
   }
 }
