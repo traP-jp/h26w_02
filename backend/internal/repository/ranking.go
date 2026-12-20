@@ -27,7 +27,7 @@ func (r *Repository) ListRanking(
 	var sort JokeSort
 
 	switch opts.Metric {
-	case RankingW:
+	case "", RankingW:
 		sort = SortWStampCount
 	case RankingTotal:
 		sort = SortTotalStampCount
