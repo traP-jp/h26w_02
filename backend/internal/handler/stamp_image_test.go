@@ -47,7 +47,7 @@ func TestInlineStampImage(t *testing.T) {
 		}
 		return res.Result()
 	})
-	b, err := bot.New(t.Context(), "test-bot", uuid.NewString())
+	b, err := bot.New(t.Context(), "test-bot", uuid.NewString(), "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -24,7 +24,7 @@ func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (st
 	w := multipart.NewWriter(&body)
 
 	// 1. channelId フィールド
-	if err := w.WriteField("channelId", b.originalChannel); err != nil {
+	if err := w.WriteField("channelId", b.postChannel); err != nil {
 		return "", err
 	}
 
@@ -120,7 +120,7 @@ func (b *Bot) PostJoke(
 }
 
 func (b *Bot) publish(ctx context.Context, content string) (*traq.Message, error) {
-	msg, resp, err := b.Ws.API().MessageAPI.PostMessage(ctx, b.originalChannel).
+	msg, resp, err := b.Ws.API().MessageAPI.PostMessage(ctx, b.postChannel).
 		PostMessageRequest(traq.PostMessageRequest{Content: content, Embed: traq.PtrBool(true)}).Execute()
 	if err != nil {
 		if resp == nil || resp.StatusCode < 400 || resp.StatusCode >= 500 || resp.StatusCode == 408 {

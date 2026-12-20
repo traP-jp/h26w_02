@@ -64,7 +64,7 @@ func main() {
 		if token := os.Getenv("TRAQ_BOT_ACCESS_TOKEN"); token != "" {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			var err error
-			b, err = bot.New(ctx, token, os.Getenv("TRAQ_OGIRI_CHANNEL_ID"))
+			b, err = bot.New(ctx, token, os.Getenv("TRAQ_OGIRI_CHANNEL_ID"), os.Getenv("TRAQ_TEST_CHANNEL_ID"))
 			cancel()
 			if err != nil {
 				log.Fatalf("could not initialize traQ BOT: %v", err)

@@ -17,7 +17,14 @@ import (
 
 const traqAPIBaseURL = "https://q.trap.jp/api/v3"
 
-func New(ctx context.Context, token, channelID string) (*Bot, error) {
+func New(ctx context.Context, token, channelID, postChannelID string) (*Bot, error) {
+	channelID = strings.TrimSpace(channelID)
+	postChannelID = strings.TrimSpace(postChannelID)
+	if postChannelID != "" {
+		if id, err := uuid.Parse(postChannelID); err != nil || id == uuid.Nil {
+			return nil, errors.New("no valid traQ post channel configured")
+		}
+	}
 
 	bot, err := traqwsbot.NewBot(&traqwsbot.Options{
 		AccessToken: token,
@@ -60,6 +67,9 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	if id, err := uuid.Parse(channelID); err != nil || id == uuid.Nil {
 		return nil, errors.New("no valid traQ channel configured or found")
 	}
+	if postChannelID == "" {
+		postChannelID = channelID
+	}
 	userID, err := fetchMyUserID(ctx, http.DefaultClient, traqAPIBaseURL, token)
 	if err != nil {
 		return nil, err
@@ -69,6 +79,7 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 		UserID:          userID,
 		token:           token,
 		originalChannel: channelID,
+		postChannel:     postChannelID,
 	}
 	w, err := instance.stampID(ctx, "w")
 	if err != nil {
@@ -131,6 +142,10 @@ func (b *Bot) Start() error {
 
 func (b *Bot) ChannelID() string {
 	return b.originalChannel
+}
+
+func (b *Bot) PostChannelID() string {
+	return b.postChannel
 }
 
 func (b *Bot) WStampID() string {

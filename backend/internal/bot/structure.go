@@ -9,6 +9,7 @@ type Bot struct {
 	Ws              *traqwsbot.Bot
 	token           string
 	originalChannel string
+	postChannel     string
 	wStampID        string
 	stamps          stampCatalog
 }

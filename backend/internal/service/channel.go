@@ -238,7 +238,7 @@ func (s *Channel) RefreshCounts(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if msg.ChannelId != s.bot.ChannelID() || msg.Id != id.String() {
+	if (msg.ChannelId != s.bot.ChannelID() && msg.ChannelId != s.bot.PostChannelID()) || msg.Id != id.String() {
 		return errors.New("unexpected traQ message")
 	}
 	w, total := s.counts(msg.Stamps)
@@ -274,7 +274,7 @@ func (s *Channel) Run(ctx context.Context) {
 		}
 	})
 	s.bot.Ws.OnMessageDeleted(func(p *payload.MessageDeleted) {
-		if p.Message.ChannelID != s.bot.ChannelID() {
+		if p.Message.ChannelID != s.bot.ChannelID() && p.Message.ChannelID != s.bot.PostChannelID() {
 			return
 		}
 		id, err := uuid.Parse(p.Message.ID)
