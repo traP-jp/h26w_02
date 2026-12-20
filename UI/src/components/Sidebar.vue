@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { useStamps } from '../composables/useStamps'
+
+const { session, busy, disconnect } = useStamps()
+
 const menus = [
   { label: '投稿を見る', to: '/' },
-  //{ label: 'test', to: '/hello' }
   { label: 'お題一覧', to: '/odai' },
   { label: 'ランキング', to: '/ranking' },
   { label: '検索', to: '/search' },
-  { label: 'test:お題を投稿する', to: '/odai/post' },
-  { label: 'test:ボケを投稿する', to: '/boke/post' },
+  { label: 'お題を投稿する', to: '/odai/post' },
+  { label: 'ボケを投稿する', to: '/boke/post' },
   { label: 'test:health', to: '/health' }
 ]
 </script>
@@ -17,6 +20,11 @@ const menus = [
     <ul>
       <li v-for="value in menus" :key="value.to" class="sidebar-item">
         <RouterLink :to="value.to">{{ value.label }}</RouterLink>
+      </li>
+      <li v-if="session.connected" class="sidebar-item">
+        <button type="button" :disabled="busy" @click="disconnect">
+          草スタンプの連携を解除
+        </button>
       </li>
     </ul>
   </aside>
@@ -54,6 +62,14 @@ const menus = [
 .sidebar-item:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   background: var(--yellow-shadow);
+}
+
+.sidebar-item button {
+  padding: 8px 12px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
 }
 
 .sidebar ul {

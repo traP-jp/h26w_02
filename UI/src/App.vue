@@ -2,6 +2,9 @@
 import { RouterView } from 'vue-router'
 
 import Sidebar from './components/Sidebar.vue'
+import { useStamps } from './composables/useStamps'
+
+const { notice } = useStamps()
 </script>
 
 <style scoped>
@@ -12,6 +15,21 @@ import Sidebar from './components/Sidebar.vue'
 }
 .main {
   min-width: 0;
+}
+
+.notice {
+  position: fixed;
+  z-index: 10;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #333;
+  color: white;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 1023px) {
@@ -28,4 +46,5 @@ import Sidebar from './components/Sidebar.vue'
       <RouterView />
     </main>
   </div>
+  <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 </template>

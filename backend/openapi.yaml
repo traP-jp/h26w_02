@@ -33,6 +33,98 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /stamps/session:
+    get:
+      operationId: getStampSession
+      summary: 草スタンプの連携状態を確認
+      responses:
+        "200":
+          description: HARD 認証と traQ 連携の状態
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StampSession"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      operationId: disconnectStamps
+      summary: 草スタンプの連携を解除
+      responses:
+        "204":
+          description: 解除済み
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          description: traQ 側の失効処理に失敗
+  /stamps/connect:
+    post:
+      operationId: connectStamps
+      summary: 本人として草スタンプを押すための認可を開始
+      responses:
+        "200":
+          description: traQ の認可画面 URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, format: uri }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /stamps/callback:
+    get:
+      operationId: completeStampAuth
+      summary: traQ の認可結果を受け取る
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        "303":
+          description: 認可結果を UI に通知
+  /jokes/{jokeId}/w:
+    post:
+      operationId: addWStamp
+      summary: ボケの traQ メッセージに本人として草スタンプを1個追加
+      parameters:
+        - name: jokeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: 追加済み
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: 対象のボケまたは対応する traQ メッセージが見つからない
+        "429":
+          description: 連続した操作
+        "502":
+          description: traQ での処理結果を確認できない
+
+  /me:
+    get:
+      tags:
+        - Users
+      operationId: getMe
+      summary: ログイン中のユーザー情報を取得
+      description: 認証済みのユーザーを特定できない場合は 401 を返す。
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /users:
     get:
       tags:
@@ -145,6 +237,35 @@ paths:
           $ref: "#/components/responses/InternalError"
         "502":
           $ref: "#/components/responses/TraqPublishFailed"
+
+  /prompts/current:
+    get:
+      tags:
+        - Prompts
+      operationId: getCurrentPrompt
+      summary: "traQ の #gps/ogiri で現在のお題を取得"
+      description: >-
+        traQ の #gps/ogiri のメッセージのうち、お題に該当する最新の1件を返す。
+        ボケや雑談を除外し、投稿時刻が同じ場合はお題 ID の降順で選ぶ。
+        id は POST /prompts/{promptId}/jokes に指定できる boQete のお題 ID、
+        message.id は元の traQ メッセージ ID とする。
+      responses:
+        "200":
+          description: 現在のお題
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prompt"
+        "204":
+          description: 該当するお題がない
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "502":
+          description: traQ からお題を取得できなかった
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /prompts/{promptId}:
     parameters:
@@ -309,6 +430,11 @@ paths:
           $ref: "#/components/parameters/SearchQuery"
         -
           $ref: "#/components/parameters/AuthorId"
+        - name: anonymous
+          in: query
+          description: true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。
+          schema:
+            type: boolean
         -
           $ref: "#/components/parameters/Limit"
         -
@@ -477,6 +603,13 @@ components:
         minLength: 1
 
   schemas:
+    StampSession:
+      type: object
+      required: [available, connected]
+      properties:
+        available: { type: boolean }
+        connected: { type: boolean }
+        userId: { type: string, format: uuid }
     User:
       type: object
       description: traQ のユーザー情報

@@ -1,22 +1,32 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { BasiqAvatar } from 'basiq-ui'
 
 import type { components } from '../types/openapi'
 
-defineProps<{ author: components['schemas']['Message']['author'] }>()
+const props = defineProps<{
+  author: components['schemas']['Message']['author']
+  fallbackName?: string
+}>()
+
+const name = computed(() => props.author?.name ?? props.fallbackName)
+const label = computed(() =>
+  props.author ? `@${props.author.name}` : (props.fallbackName ?? '匿名')
+)
 </script>
 
 <template>
-  <span class="traq-author" :title="author ? `@${author.name}` : undefined">
+  <span class="traq-author" :title="label">
     <BasiqAvatar
-      v-if="author"
+      v-if="name"
       class="avatar"
-      :src="`https://q.trap.jp/api/v3/public/icon/${encodeURIComponent(author.name)}`"
-      :name="author.name"
+      :src="`https://q.trap.jp/api/v3/public/icon/${encodeURIComponent(name)}`"
+      :name="name"
       alt=""
       :size="20"
     />
-    <span class="traq-id">{{ author ? `@${author.name}` : '匿名' }}</span>
+    <span class="traq-id">{{ label }}</span>
   </span>
 </template>
 

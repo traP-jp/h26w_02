@@ -22,6 +22,7 @@ export type SearchResponse = {
 export type SearchPromptsParams = PaginationParams & {
   q?: string
   authorId?: string
+  anonymous?: boolean
 }
 
 export type SearchJokesSort = 'newest' | 'wStampCount' | 'totalStampCount'

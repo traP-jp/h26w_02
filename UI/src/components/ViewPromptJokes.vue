@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { BasiqContainer } from 'basiq-ui'
 
+import { getMe } from '../api/user'
 import { usePromptJokes } from '../composables/usePromptJokes'
-import JokeCard from '../lib/JokeCard.vue'
+import JokeGrid from '../lib/JokeGrid.vue'
 import OdaiCard from '../lib/OdaiCard.vue'
+import PostButton from '../lib/PostButton.vue'
+import PostJoke from '../lib/PostJoke.vue'
 
 const route = useRoute()
 const promptId = computed(() => String(route.params.promptId ?? ''))
+const showPostJoke = ref(false)
+const signedIn = ref(false)
 const {
   prompt,
   jokes,
@@ -19,10 +24,29 @@ const {
   loadingMore,
   moreError,
   fetchPromptJokes,
+  addJoke,
   loadMoreJokes
 } = usePromptJokes()
 
-watch(promptId, fetchPromptJokes, { immediate: true })
+watch(
+  promptId,
+  id => {
+    showPostJoke.value = false
+    fetchPromptJokes(id)
+  },
+  { immediate: true }
+)
+
+watch(showPostJoke, async (open, _, onCleanup) => {
+  signedIn.value = false
+  if (!open) return
+  let cancelled = false
+  onCleanup(() => {
+    cancelled = true
+  })
+  const user = await getMe().catch(() => null)
+  if (!cancelled) signedIn.value = !!user
+})
 </script>
 
 <template>
@@ -32,11 +56,20 @@ watch(promptId, fetchPromptJokes, { immediate: true })
       <p v-if="loading">読み込み中...</p>
       <p v-else-if="error" role="alert">{{ error }}</p>
       <template v-else-if="prompt">
-        <h1>お題</h1>
+        <header class="prompt-heading">
+          <h1>お題</h1>
+          <PostButton @click="showPostJoke = true"> ボケを投稿 </PostButton>
+        </header>
+        <PostJoke
+          :key="prompt.id"
+          v-model:show="showPostJoke"
+          :signed-in="signedIn"
+          :prompt="prompt"
+          @posted="addJoke"
+        />
         <OdaiCard :prompt="prompt" show-author>
           <template #action>
             <a
-              v-if="!prompt.message.id.startsWith('demo-')"
               class="traq-link"
               :href="`https://q.trap.jp/messages/${encodeURIComponent(prompt.message.id)}`"
               target="_blank"
@@ -49,12 +82,7 @@ watch(promptId, fetchPromptJokes, { immediate: true })
         <section class="jokes-list" aria-label="このお題のボケ一覧">
           <h2>このお題のボケ</h2>
           <p v-if="jokes.length === 0">このお題にはまだボケがありません。</p>
-          <JokeCard
-            v-for="joke in jokes"
-            :key="joke.id"
-            :post="joke"
-            :show-prompt="false"
-          />
+          <JokeGrid v-else :jokes="jokes" :show-prompt-link="false" />
           <p v-if="moreError" role="alert">{{ moreError }}</p>
           <button
             v-if="nextCursor"
@@ -78,7 +106,7 @@ watch(promptId, fetchPromptJokes, { immediate: true })
 
 .detail-page {
   box-sizing: border-box;
-  max-width: 448px;
+  max-width: var(--posts-layout-max-width);
   padding-inline: 24px;
   padding-block: 16px 32px;
 }
@@ -90,8 +118,16 @@ watch(promptId, fetchPromptJokes, { immediate: true })
   text-underline-offset: 2px;
 }
 
-.detail-page > h1 {
+.prompt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 12px 0;
+}
+
+.prompt-heading h1 {
+  margin: 0;
   font-size: 28px;
 }
 

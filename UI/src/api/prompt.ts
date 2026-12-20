@@ -2,6 +2,10 @@ import type { prompt, promptResponse, createPostRequest } from '../types/prompt'
 import type { PaginationParams } from '../types/statistics'
 import { apiGet, apiPost } from './client'
 
+export function getCurrentPrompt() {
+  return apiGet<prompt | undefined>('/prompts/current')
+}
+
 export async function getPrompt(promptId: string): Promise<prompt> {
   return apiGet<prompt>(`/prompts/${promptId}`)
 }

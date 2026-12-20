@@ -5,7 +5,7 @@ import { BasiqContainer } from 'basiq-ui'
 
 import { useJokes } from '../composables/useJokes'
 import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
-import JokeCard from '../lib/JokeCard.vue'
+import JokeGrid from '../lib/JokeGrid.vue'
 
 const { items, nextCursor, loading, error, loadNextPage } = useJokes()
 onMounted(loadNextPage)
@@ -14,14 +14,9 @@ onMounted(loadNextPage)
 <template>
   <div class="posts-surface">
     <BasiqContainer class="posts-page">
-      <section class="post-card-table" aria-label="投稿一覧">
+      <section class="posts-list" aria-label="投稿一覧">
         <h1>Posts</h1>
-        <JokeCard
-          v-for="post in items"
-          :key="post.id"
-          :post="post"
-          class="aligned-card"
-        />
+        <JokeGrid v-if="items.length" :jokes="items" />
         <p v-if="loading" role="status">読み込み中...</p>
         <p v-else-if="error" role="alert">
           {{ error }}
@@ -50,41 +45,15 @@ onMounted(loadNextPage)
   padding-block: 16px 32px;
 }
 
-.post-card-table {
+.posts-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  min-width: 0;
 }
 
-.post-card-table > h1,
-.post-card-table > p,
-.list-end {
-  grid-column: 1 / -1;
-}
-
-.post-card-table > h1 {
+.posts-list > h1 {
   margin: 0 0 2px;
   font-size: 28px;
-}
-
-.post-card-table > .aligned-card {
-  grid-row: span 3;
-  grid-template-rows: subgrid;
-}
-
-@media (max-width: 699px) {
-  .post-card-table {
-    grid-template-columns: 1fr;
-  }
-
-  .post-card-table > .aligned-card {
-    grid-row: auto;
-    grid-template-rows: none;
-    box-sizing: border-box;
-    width: min(100%, var(--post-card-max-width));
-    justify-self: center;
-  }
 }
 
 @media (max-width: 479px) {
