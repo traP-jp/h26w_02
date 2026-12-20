@@ -43,17 +43,7 @@ withDefaults(
     grid-template-rows: subgrid;
   }
 
-  @container (652px <= width < 984px) {
-    .aligned-card:nth-child(2n + 1):last-child {
-      translate: calc((100cqi + 12px) / 4);
-    }
-  }
-
   @container (width >= 984px) {
-    .aligned-card:nth-child(3n + 1):last-child {
-      translate: calc((100cqi + 12px) / 3);
-    }
-
     .aligned-card:nth-child(3n + 1):nth-last-child(2) {
       translate: calc((100cqi + 12px) / 12);
     }
