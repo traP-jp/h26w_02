@@ -160,56 +160,19 @@ func (r *Repository) ListJokes(
 		stampColumn = "jokes.total_stamp_count"
 	}
 
-	// Cursor があるときの絞り込み
-	if opts.Cursor != nil {
-		cursor := opts.Cursor
+	// pagination
+	query, err := applyPagination(
+		query,
+		opts.Cursor,
+		"jokes.id",
+		stampColumn,
+	)
 
-		if stampColumn == "" {
-			// 新着順
-			query = query.Where(
-				`messages.created_at < ?
-                OR (messages.created_at = ? AND jokes.id < ?)`,
-				cursor.CreatedAt,
-				cursor.CreatedAt,
-				cursor.ID,
-			)
-
-		} else {
-			// スタンプ数順
-			if cursor.StampCount == nil {
-				return nil, nil, errors.New("stamp count is required in cursor")
-			}
-
-			query = query.Where(
-				stampColumn+` < ?
-                OR (`+stampColumn+` = ?
-                    AND (
-                        messages.created_at < ?
-                        OR (
-                            messages.created_at = ?
-                            AND jokes.id < ?
-                        )
-                    )
-                )`,
-				*cursor.StampCount,
-				*cursor.StampCount,
-				cursor.CreatedAt,
-				cursor.CreatedAt,
-				cursor.ID,
-			)
-		}
+	if err != nil {
+		return nil, nil, err
 	}
 
-	// 新着順以外の時はスタンプ数順に並び変える
-	if stampColumn != "" {
-		query = query.Order(stampColumn + " DESC")
-	}
-
-	query = query.
-		Order("messages.created_at DESC").
-		Order("jokes.id DESC")
-
-	err := query.
+	err = query.
 		Limit(opts.Limit + 1).
 		Find(&jokes).Error
 
@@ -217,17 +180,11 @@ func (r *Repository) ListJokes(
 		return nil, nil, err
 	}
 
-	// 次のページが必要なときの処理
-	var nextCursor *model.Cursor
+	jokes, nextCursor := paginate(jokes, opts.Limit, false)
 
-	if len(jokes) > opts.Limit {
-		jokes = jokes[:opts.Limit]
+	// stampCount を書く
+	if nextCursor != nil {
 		last := jokes[len(jokes)-1]
-
-		nextCursor = &model.Cursor{
-			ID:        last.ID,
-			CreatedAt: last.Message.CreatedAt,
-		}
 
 		switch opts.Sort {
 		case SortWStampCount:

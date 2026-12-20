@@ -133,18 +133,7 @@ func (r *Repository) Search(
 		promptNext != nil ||
 		jokeNext != nil
 
-	// とりすぎたら減らす
-	if len(hits) > opts.Limit {
-		hits = hits[:opts.Limit]
-	}
-
-	// 次のページが必要なときの処理
-	var nextCursor *model.Cursor
-
-	if hasMore {
-		cursor := hits[len(hits)-1].SearchCursor()
-		nextCursor = &cursor
-	}
+	hits, nextCursor := paginate(hits, opts.Limit, hasMore)
 
 	return hits, nextCursor, nil
 }

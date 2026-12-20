@@ -113,16 +113,6 @@ func (r *Repository) ListPrompts(
 		query = query.Where("messages.created_at >= ?", *opts.From)
 	}
 
-	if opts.Cursor != nil {
-		query = query.Where(
-			`messages.created_at < ?
-					OR (messages.created_at = ? AND prompts.id < ?)`,
-			opts.Cursor.CreatedAt,
-			opts.Cursor.CreatedAt,
-			opts.Cursor.ID,
-		)
-	}
-
 	if opts.Query != nil {
 		query = query.Where(
 			"messages.content LIKE ?",
@@ -137,8 +127,13 @@ func (r *Repository) ListPrompts(
 		)
 	}
 
-	err := query.Order("messages.created_at DESC").
-		Order("prompts.id DESC").
+	// pagination
+	query, err := applyPagination(query, opts.Cursor, "prompts.id", "")
+	if err != nil {
+		return nil, nil, err
+	}
+
+	err = query.
 		Limit(opts.Limit + 1).
 		Find(&prompts).Error
 
@@ -146,18 +141,7 @@ func (r *Repository) ListPrompts(
 		return nil, nil, err
 	}
 
-	// 次のページが必要なときの処理
-	var nextCursor *model.Cursor
-
-	if len(prompts) > opts.Limit {
-		prompts = prompts[:opts.Limit]
-		last := prompts[len(prompts)-1]
-
-		nextCursor = &model.Cursor{
-			ID:        last.ID,
-			CreatedAt: last.Message.CreatedAt,
-		}
-	}
+	prompts, nextCursor := paginate(prompts, opts.Limit, false)
 
 	return prompts, nextCursor, nil
 }
