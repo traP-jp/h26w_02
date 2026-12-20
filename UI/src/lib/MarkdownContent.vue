@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ref, watchPostEffect } from 'vue'
+import { computed, ref, watchPostEffect } from 'vue'
 
 import { layoutBreakableKatex } from '../plugins/breakable-katex'
 import { renderMarkdown } from './markdown'
 
 const props = defineProps<{ content: string }>()
+const html = computed(() => renderMarkdown(props.content))
 const root = ref<HTMLElement | null>(null)
 
 watchPostEffect(onCleanup => {
   const element = root.value
-  if (!element || !props.content || !element.querySelector('.breakable-katex'))
+  if (!element || !html.value || !element.querySelector('.breakable-katex'))
     return
 
   const layout = () => layoutBreakableKatex(element)
@@ -25,5 +26,5 @@ watchPostEffect(onCleanup => {
 </script>
 
 <template>
-  <div ref="root" v-html="renderMarkdown(content)"></div>
+  <div ref="root" v-html="html"></div>
 </template>
