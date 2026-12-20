@@ -3,13 +3,13 @@ import { ref } from 'vue'
 import { ApiError } from '../api/client'
 import { getJoke } from '../api/joke'
 import { getPrompt } from '../api/prompt'
-import { demoJokes, demoPrompts } from '../data/demoJokes'
+import { demoData } from '../config'
 import type { components } from '../types/openapi'
 
 type Prompt = components['schemas']['Prompt']
 type Joke = components['schemas']['Joke']
 
-export function usePromptJokes(useDemo = false) {
+export function usePromptJokes() {
   const prompt = ref<Prompt | null>(null)
   const jokes = ref<Joke[]>([])
   const loading = ref(true)
@@ -32,7 +32,9 @@ export function usePromptJokes(useDemo = false) {
     moreError.value = null
 
     try {
-      if (useDemo) {
+      if (demoData) {
+        const { demoJokes, demoPrompts } = await demoData
+        if (version !== requestVersion) return
         const found = demoPrompts.find(item => item.id === promptId)
         if (!found) throw new ApiError(404, 'お題が見つかりません。')
         prompt.value = found

@@ -2,7 +2,7 @@
 import { BasiqCard } from 'basiq-ui'
 
 import type { components } from '../types/openapi'
-import MarkdownContent from './MarkdownContent.vue'
+import PromptContent from './PromptContent.vue'
 import TraqAuthor from './TraqAuthor.vue'
 
 withDefaults(
@@ -16,7 +16,7 @@ withDefaults(
 
 <template>
   <BasiqCard class="prompt-card">
-    <MarkdownContent class="prompt-body" :content="prompt.message.content" />
+    <PromptContent class="prompt-body" :message="prompt.message" />
     <footer v-if="showAuthor || $slots.action" class="prompt-footer">
       <div v-if="showAuthor" class="author">
         <TraqAuthor :author="prompt.message.author" />
@@ -40,15 +40,6 @@ withDefaults(
   overflow-x: auto;
   font-size: 1.1rem;
   font-weight: 600;
-}
-
-.prompt-body :deep(> :last-child) {
-  margin-bottom: 0;
-}
-
-.prompt-body :deep(img) {
-  max-width: 100%;
-  height: auto;
 }
 
 .prompt-body :deep(pre) {

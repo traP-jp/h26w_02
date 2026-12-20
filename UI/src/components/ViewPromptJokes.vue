@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 import { BasiqContainer } from 'basiq-ui'
 
 import { usePromptJokes } from '../composables/usePromptJokes'
-import { useDemo } from '../config'
 import JokeCard from '../lib/JokeCard.vue'
 import OdaiCard from '../lib/OdaiCard.vue'
 
@@ -21,7 +20,7 @@ const {
   moreError,
   fetchPromptJokes,
   loadMoreJokes
-} = usePromptJokes(useDemo)
+} = usePromptJokes()
 
 watch(promptId, fetchPromptJokes, { immediate: true })
 </script>
@@ -75,7 +74,6 @@ watch(promptId, fetchPromptJokes, { immediate: true })
 <style scoped>
 .detail-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .detail-page {

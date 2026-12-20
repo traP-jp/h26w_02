@@ -8,7 +8,7 @@ import {
 } from 'basiq-ui'
 
 import { useRanking } from '../composables/useRanking'
-import { useDemo } from '../config'
+import InfiniteScrollTrigger from '../lib/InfiniteScrollTrigger.vue'
 import JokeCard from '../lib/JokeCard.vue'
 import type { RankingMetric } from '../types/statistics'
 
@@ -22,7 +22,7 @@ const {
   moreError,
   fetchRanking,
   loadMore
-} = useRanking(useDemo)
+} = useRanking()
 
 watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
   immediate: true
@@ -40,6 +40,7 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
 
         <BasiqChoiceGroup
           v-model="metric"
+          class="ranking-metric"
           aria-label="ランキングの基準"
           :allowEmptySelection="false"
           orientation="horizontal"
@@ -77,16 +78,16 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
               />
             </li>
           </ol>
-          <p v-if="moreError" class="status" role="alert">{{ moreError }}</p>
-          <button
-            v-if="nextCursor"
-            class="more-button"
-            type="button"
-            :disabled="loadingMore"
-            @click="loadMore"
-          >
-            {{ loadingMore ? '読み込み中...' : 'もっと見る' }}
-          </button>
+          <p v-if="loadingMore" class="status" role="status">読み込み中...</p>
+          <div v-else-if="moreError" class="status" role="alert">
+            <p>{{ moreError }}</p>
+            <button type="button" @click="loadMore">再読み込み</button>
+          </div>
+          <InfiniteScrollTrigger
+            v-else-if="nextCursor"
+            :key="`${metric}:${nextCursor}`"
+            @visible="loadMore"
+          />
         </template>
       </section>
     </BasiqContainer>
@@ -96,7 +97,6 @@ watch(metric, value => fetchRanking({ metric: value, limit: 5 }), {
 <style scoped>
 .ranking-surface {
   min-height: 100dvh;
-  background: var(--basiq-color-surface-container);
 }
 
 .ranking-page {
@@ -117,12 +117,47 @@ h1 {
   font-size: 0.9rem;
 }
 
+.ranking-metric {
+  --metric-text: light-dark(#222, #fff);
+  --basiq-color-focus-ring: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-rest: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-hover: var(--metric-text);
+  --basiq-color-choice-group-item-content-selected-pressed: var(--metric-text);
+  --basiq-color-choice-group-item-content-unselected-rest: light-dark(
+    #606060,
+    #ccc
+  );
+  --basiq-color-choice-group-item-content-unselected-hover: var(--metric-text);
+  --basiq-color-choice-group-item-content-unselected-pressed: var(
+    --metric-text
+  );
+  --basiq-color-choice-group-item-background-selected-rest: light-dark(
+    #dcdcdc,
+    #555
+  );
+  --basiq-color-choice-group-item-background-selected-hover: light-dark(
+    #d0d0d0,
+    #606060
+  );
+  --basiq-color-choice-group-item-background-selected-pressed: light-dark(
+    #c4c4c4,
+    #707070
+  );
+  --basiq-color-choice-group-item-background-unselected-hover: light-dark(
+    #e8e8e8,
+    #404040
+  );
+  --basiq-color-choice-group-item-background-unselected-pressed: light-dark(
+    #ddd,
+    #505050
+  );
+}
+
 .status {
   margin-top: 16px;
 }
 
-.status button,
-.more-button {
+.status button {
   margin-top: 8px;
   padding: 8px 16px;
   border: 1px solid var(--basiq-color-border-control);
@@ -130,10 +165,6 @@ h1 {
   background: var(--basiq-color-surface-base);
   color: var(--basiq-color-content-default);
   cursor: pointer;
-}
-
-.more-button:disabled {
-  cursor: wait;
 }
 
 .ranking-list {
@@ -146,13 +177,22 @@ h1 {
 }
 
 .ranked-joke {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
 }
 
-.rank-card {
-  flex: 1;
+@media (min-width: 700px) {
+  /* 順位・お題・ボケ・フッターの4行を、同じ段のカードで共有する。 */
+  .ranked-joke {
+    display: grid;
+    grid-row: span 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+
+  .rank-card {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
 }
 
 @media (max-width: 699px) {

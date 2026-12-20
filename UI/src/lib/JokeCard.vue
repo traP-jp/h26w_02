@@ -2,6 +2,7 @@
 import wImage from '../assets/w.png'
 import type { components } from '../types/openapi'
 import MarkdownContent from './MarkdownContent.vue'
+import PromptContent from './PromptContent.vue'
 import TraqAuthor from './TraqAuthor.vue'
 
 withDefaults(
@@ -17,34 +18,17 @@ withDefaults(
 
 <template>
   <article class="post-card">
-    <div v-if="rank !== undefined" class="ranking-header">
-      <strong class="rank-badge">第{{ rank }}位</strong>
-      <span
-        class="rank-score"
-        :aria-label="`${rankMetric === 'w' ? '草スタンプ' : '全スタンプ'} ${rankMetric === 'w' ? post.wStampCount : post.totalStampCount} 件`"
-      >
-        <img v-if="rankMetric === 'w'" :src="wImage" alt="" />
-        <span v-else class="rank-metric-label">All</span>
-        <strong>{{
-          rankMetric === 'w' ? post.wStampCount : post.totalStampCount
-        }}</strong>
-      </span>
-    </div>
-    <section
-      v-if="showPrompt"
-      class="prompt"
-      :class="{ 'prompt-text-only': !post.prompt.message.imageUrl }"
-      aria-label="お題"
-    >
+    <strong v-if="rank !== undefined" class="rank-badge">第{{ rank }}位</strong>
+    <section v-if="showPrompt" class="prompt" aria-label="お題">
       <RouterLink
         class="prompt-link"
         :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
-        :aria-label="`このお題のボケを見る: ${post.prompt.message.content}`"
+        :aria-label="`このお題のボケを見る: ${post.prompt.message.content || '画像のお題'}`"
         ><span aria-hidden="true">↗</span></RouterLink
       >
-      <MarkdownContent
-        class="markdown-body"
-        :content="post.prompt.message.content"
+      <PromptContent
+        class="markdown-body framed"
+        :message="post.prompt.message"
       />
     </section>
 
@@ -56,9 +40,15 @@ withDefaults(
     </section>
 
     <footer class="post-footer">
-      <span class="w-count" :aria-label="`草スタンプ ${post.wStampCount} 件`">
-        <img :src="wImage" alt="" />
-        <strong>{{ post.wStampCount }}</strong>
+      <span class="stamp-count">
+        <template v-if="rankMetric === 'total'">
+          <span class="stamp-label">スタンプ数</span>
+          <strong>{{ post.totalStampCount }}</strong>
+        </template>
+        <template v-else>
+          <img :src="wImage" alt="草スタンプ" />
+          <strong>{{ post.wStampCount }}</strong>
+        </template>
       </span>
       <div class="author">
         <TraqAuthor :author="post.message.author" />
@@ -92,16 +82,8 @@ withDefaults(
   overflow: hidden;
 }
 
-.ranking-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .rank-badge {
-  display: inline-flex;
-  align-items: center;
+  place-self: center start;
   padding: 4px 8px;
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 6px;
@@ -112,50 +94,21 @@ withDefaults(
   white-space: nowrap;
 }
 
-.rank-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--basiq-color-content-subtle);
-  font-size: 0.85rem;
-}
-
-.rank-score img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
-.rank-score strong {
-  color: var(--basiq-color-content-default);
-  font-size: 1rem;
-}
-
-.rank-metric-label {
-  font-weight: 600;
-}
-
 .prompt {
   position: relative;
   display: grid;
   align-items: center;
   min-width: 0;
-  border: 1px solid var(--basiq-color-border-separator);
+  border: 1px solid var(--basiq-color-border-control);
   border-radius: 8px;
   background: var(--basiq-color-surface-base);
   color: var(--basiq-color-content-default);
   font-size: 1.1rem;
   font-weight: 600;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  transition: background-color 0.15s;
 }
 
-.prompt-text-only {
-  border-color: var(--basiq-color-border-control);
-}
-
-.prompt-text-only::before {
+.prompt::before {
   position: absolute;
   inset: 7px;
   border: 1px solid var(--basiq-color-border-control);
@@ -164,9 +117,17 @@ withDefaults(
   pointer-events: none;
 }
 
+/* 本文と同じセルに重ねて、長文のときだけ 4:3 より高くする。 */
+.prompt::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+
 .prompt:hover,
 .prompt:focus-within {
-  border-color: var(--basiq-color-border-control);
   background: var(--basiq-color-button-background-neutral-outline-hover);
 }
 
@@ -193,15 +154,16 @@ withDefaults(
 }
 
 .prompt .markdown-body {
-  padding: 10px 36px 10px 12px;
-  pointer-events: none;
-}
-
-.prompt-text-only .markdown-body {
+  grid-area: 1 / 1;
   box-sizing: border-box;
   width: 100%;
   padding: 20px 36px 20px 24px;
   text-align: left;
+  pointer-events: none;
+}
+
+.prompt:has(img) .markdown-body {
+  padding: 14px;
 }
 
 .prompt .markdown-body :deep(a) {
@@ -210,17 +172,23 @@ withDefaults(
   pointer-events: auto;
 }
 
-.w-count {
+.stamp-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-h);
   font-size: 0.9rem;
   line-height: 1;
 }
 
-.w-count img {
+.stamp-label {
+  color: var(--basiq-color-content-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stamp-count img {
   display: block;
   width: 20px;
   height: 20px;
