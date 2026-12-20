@@ -43,8 +43,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 <template>
   <aside class="sidebar">
     <RouterLink class="brand" to="/" aria-label="boQete ホーム">
-      <img src="/boQete.png" width="52" height="52" alt="" />
-      <span>boQete</span>
+      <img src="/boQeteLogo.svg" width="1200" height="630" alt="" />
     </RouterLink>
     <ul class="desktop-nav">
       <li v-for="value in menus" :key="value.to" class="sidebar-item">
@@ -115,20 +114,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: fit-content;
-  margin-left: 10px;
-  color: #2b2b2b;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  text-decoration: none;
+  display: block;
+  width: 60%;
+  margin-left: 5%;
 }
 
 .brand img {
-  border-radius: 24%;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  object-position: 50% 44%;
+  background: #fff;
+  border-radius: 8px;
 }
 
 .sidebar-item {
@@ -186,16 +185,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   }
 
   .brand {
-    margin-left: 0;
+    flex: none;
+    width: 112px;
   }
 
   .brand img {
-    width: 36px;
-    height: 36px;
-  }
-
-  .brand span {
-    display: none;
+    aspect-ratio: auto;
+    object-fit: fill;
   }
 
   .desktop-nav {
