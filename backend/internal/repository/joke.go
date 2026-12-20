@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -82,11 +83,24 @@ func (r *Repository) GetJokeByMessageID(
 	return &joke, nil
 }
 
+type JokeSort string
+
+const (
+	SortNewest          JokeSort = "newest"
+	SortWStampCount     JokeSort = "wStampCount"
+	SortTotalStampCount JokeSort = "totalStampCount"
+)
+
 type ListJokesOptions struct {
-	PromptID *uuid.UUID
-	From     *time.Time
-	Limit    int
-	Cursor   *model.Cursor
+	PromptID           *uuid.UUID
+	From               *time.Time
+	Limit              int
+	Cursor             *model.Cursor
+	Query              *string
+	AuthorID           *uuid.UUID
+	MinWStampCount     *uint32
+	MinTotalStampCount *uint32
+	Sort               JokeSort
 }
 
 func (r *Repository) ListJokes(
@@ -95,13 +109,17 @@ func (r *Repository) ListJokes(
 ) ([]model.Joke, *model.Cursor, error) {
 	var jokes []model.Joke
 
+	if opts.Limit < 1 {
+		return nil, nil, errors.New("limit must be positive")
+	}
+
 	query := r.db.WithContext(ctx).
 		Model(&model.Joke{}).
 		Joins("JOIN messages ON messages.id = jokes.message_id").
 		Preload("Message.Author").
 		Preload("Prompt.Message.Author")
 
-		// Option がついていたときの処理
+	// Option がついてたときの処理
 	if opts.PromptID != nil {
 		query = query.Where("jokes.prompt_id = ?", *opts.PromptID)
 	}
@@ -110,20 +128,88 @@ func (r *Repository) ListJokes(
 		query = query.Where("messages.created_at >= ?", *opts.From)
 	}
 
-	if opts.Cursor != nil {
+	if opts.Query != nil {
+		query = query.Where("messages.content LIKE ?", "%"+*opts.Query+"%")
+	}
+
+	if opts.AuthorID != nil {
+		query = query.Where("messages.author_id = ?", *opts.AuthorID)
+	}
+
+	if opts.MinWStampCount != nil {
 		query = query.Where(
-			`messages.created_at < ?
-            OR (messages.created_at = ? AND jokes.id < ?)`,
-			opts.Cursor.CreatedAt,
-			opts.Cursor.CreatedAt,
-			opts.Cursor.ID,
+			"jokes.w_stamp_count >= ?",
+			*opts.MinWStampCount,
 		)
 	}
 
-	// 次のページが必要なときの処理
-	err := query.
+	if opts.MinTotalStampCount != nil {
+		query = query.Where(
+			"jokes.total_stamp_count >= ?",
+			*opts.MinTotalStampCount,
+		)
+	}
+
+	// Sort に使うスタンプの Column
+	var stampColumn string
+
+	switch opts.Sort {
+	case SortWStampCount:
+		stampColumn = "jokes.w_stamp_count"
+	case SortTotalStampCount:
+		stampColumn = "jokes.total_stamp_count"
+	}
+
+	// Cursor があるときの絞り込み
+	if opts.Cursor != nil {
+		cursor := opts.Cursor
+
+		if stampColumn == "" {
+			// 新着順
+			query = query.Where(
+				`messages.created_at < ?
+                OR (messages.created_at = ? AND jokes.id < ?)`,
+				cursor.CreatedAt,
+				cursor.CreatedAt,
+				cursor.ID,
+			)
+
+		} else {
+			// スタンプ数順
+			if cursor.StampCount == nil {
+				return nil, nil, errors.New("stamp count is required in cursor")
+			}
+
+			query = query.Where(
+				stampColumn+` < ?
+                OR (`+stampColumn+` = ?
+                    AND (
+                        messages.created_at < ?
+                        OR (
+                            messages.created_at = ?
+                            AND jokes.id < ?
+                        )
+                    )
+                )`,
+				*cursor.StampCount,
+				*cursor.StampCount,
+				cursor.CreatedAt,
+				cursor.CreatedAt,
+				cursor.ID,
+			)
+		}
+	}
+
+	// 新着順以外の時はスタンプ数順に並び変える
+	if stampColumn != "" {
+		query = query.Order(stampColumn + " DESC")
+	}
+
+	query = query.
 		Order("messages.created_at DESC").
-		Order("jokes.id DESC").
+		Order("jokes.id DESC")
+
+	err := query.
 		Limit(opts.Limit + 1).
 		Find(&jokes).Error
 
@@ -131,6 +217,7 @@ func (r *Repository) ListJokes(
 		return nil, nil, err
 	}
 
+	// 次のページが必要なときの処理
 	var nextCursor *model.Cursor
 
 	if len(jokes) > opts.Limit {
@@ -140,6 +227,13 @@ func (r *Repository) ListJokes(
 		nextCursor = &model.Cursor{
 			ID:        last.ID,
 			CreatedAt: last.Message.CreatedAt,
+		}
+
+		switch opts.Sort {
+		case SortWStampCount:
+			nextCursor.StampCount = &last.WStampCount
+		case SortTotalStampCount:
+			nextCursor.StampCount = &last.TotalStampCount
 		}
 	}
 

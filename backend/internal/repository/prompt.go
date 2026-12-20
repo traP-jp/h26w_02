@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -85,9 +86,11 @@ func (r *Repository) GetPromptByMessageID(
 }
 
 type ListPromptsOptions struct {
-	From   *time.Time
-	Limit  int
-	Cursor *model.Cursor
+	From     *time.Time
+	Limit    int
+	Cursor   *model.Cursor
+	Query    *string
+	AuthorID *uuid.UUID
 }
 
 func (r *Repository) ListPrompts(
@@ -95,6 +98,10 @@ func (r *Repository) ListPrompts(
 	opts ListPromptsOptions,
 ) ([]model.Prompt, *model.Cursor, error) {
 	var prompts []model.Prompt
+
+	if opts.Limit < 1 {
+		return nil, nil, errors.New("limit must be positive")
+	}
 
 	query := r.db.WithContext(ctx).
 		Model(&model.Prompt{}).
@@ -113,6 +120,20 @@ func (r *Repository) ListPrompts(
 			opts.Cursor.CreatedAt,
 			opts.Cursor.CreatedAt,
 			opts.Cursor.ID,
+		)
+	}
+
+	if opts.Query != nil {
+		query = query.Where(
+			"messages.content LIKE ?",
+			"%"+*opts.Query+"%",
+		)
+	}
+
+	if opts.AuthorID != nil {
+		query = query.Where(
+			"messages.author_id = ?",
+			*opts.AuthorID,
 		)
 	}
 
