@@ -17,7 +17,7 @@ const menus = [
 <template>
   <aside class="sidebar">
     <RouterLink class="brand" to="/" aria-label="boQete ホーム">
-      <img src="/boQeteLogo.svg" width="176" height="92" alt="" />
+      <img src="/boQeteLogo.svg" width="1200" height="630" alt="" />
     </RouterLink>
     <ul>
       <li v-for="value in menus" :key="value.to" class="sidebar-item">
@@ -45,12 +45,13 @@ const menus = [
 
 .brand {
   display: block;
-  width: fit-content;
-  margin-left: 10px;
+  width: calc(100% - 16px);
+  margin-inline: auto;
 }
 
 .brand img {
   display: block;
+  width: 100%;
   height: auto;
   background: #fff;
   border-radius: 8px;
@@ -103,10 +104,7 @@ const menus = [
   }
 
   .brand {
-    margin-left: 0;
-  }
-
-  .brand img {
+    flex: none;
     width: 112px;
   }
 
