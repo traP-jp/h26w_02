@@ -8,10 +8,6 @@ import (
 	"github.com/traP-jp/h26w_02/backend/internal/api"
 )
 
-func (*MockHandler) GetCurrentPrompt(ctx *echo.Context) error {
-	return ctx.NoContent(http.StatusNotImplemented)
-}
-
 // 認証・スタンプ API の実装までは、未ログインかつ連携無効として扱う。
 func (*MockHandler) GetMe(ctx *echo.Context) error {
 	ctx.Response().Header().Set("Cache-Control", "no-store")

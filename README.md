@@ -61,3 +61,21 @@ npm run dev
 ```
 go generate ./...
 ```
+
+#### traQ のエクスポートで画面と API の通信を確認する
+
+`backend/internal/handler/` に `gps-ogiri-traq-users.json` と `gps-ogiri-all-posts.json` を置き、リポジトリ直下から別々のターミナルで起動します。両ファイルは Git と Docker のビルド対象から除外しています。
+
+```bash
+cd backend
+USE_MOCK=true MOCK_TRAQ_DIR=internal/handler go run ./cmd/server
+```
+
+```bash
+cd UI
+VITE_API_BASE_URL=http://127.0.0.1:8080/api npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+http://127.0.0.1:5174/ を開きます。API は起動時に JSON を読み込み、追加投稿は再起動で消えます。DB への保存や traQ への投稿は行いません。アイコンや添付画像はブラウザが外部から取得します。
+
+モックでは冒頭に「お題」と区切り文字がある投稿をお題とし、本文にそのお題へのリンクがあり、リンクを除いても本文が残る投稿をボケとします。複数のお題を引用した投稿は除外します。

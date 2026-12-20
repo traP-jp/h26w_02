@@ -20,17 +20,32 @@ import (
 
 func main() {
 	e := echo.New()
-	e.Use(middleware.RequestLogger())
+	mockDir := os.Getenv("MOCK_TRAQ_DIR")
+	if mockDir == "" {
+		// Search requests against local exports can contain private text.
+		e.Use(middleware.RequestLogger())
+	}
 	e.Use(middleware.Recover())
 	e.Use(handler.MockParameterErrors)
 
+	address := ":8080"
 	var origins []string
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
 			origins = append(origins, origin)
 		}
 	}
-	if len(origins) == 0 {
+	if mockDir != "" {
+		if os.Getenv("USE_MOCK") != "true" {
+			log.Fatal("MOCK_TRAQ_DIR requires USE_MOCK=true")
+		}
+		// The export contains private messages. Only serve local development clients.
+		address = "127.0.0.1:8080"
+		origins = []string{
+			"http://localhost:5173", "http://127.0.0.1:5173",
+			"http://localhost:5174", "http://127.0.0.1:5174",
+		}
+	} else if len(origins) == 0 {
 		origins = []string{"*"}
 	}
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
@@ -39,7 +54,13 @@ func main() {
 		AllowHeaders: []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 	}))
 
-	if os.Getenv("USE_MOCK") == "true" {
+	if mockDir != "" {
+		h, err := handler.NewMockHandlerFromTraQ(os.DirFS(mockDir))
+		if err != nil {
+			log.Fatal(err)
+		}
+		api.RegisterHandlersWithBaseURL(e, h, "/api")
+	} else if os.Getenv("USE_MOCK") == "true" {
 		api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 	} else {
 		db := database.PrepareDatabase()
@@ -82,7 +103,7 @@ func main() {
 		api.RegisterHandlersWithBaseURL(e, handler.NewMockHandler(), "/api")
 	}
 
-	if err := e.Start(":8080"); err != nil {
+	if err := e.Start(address); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -154,6 +154,19 @@ func (h *MockHandler) ListPrompts(ctx *echo.Context, params api.ListPromptsParam
 	return writePromptPage(ctx, items, nil, false, params.Limit, params.Cursor)
 }
 
+func (h *MockHandler) GetCurrentPrompt(ctx *echo.Context) error {
+	h.mu.RLock()
+	if len(h.prompts) == 0 {
+		h.mu.RUnlock()
+		return ctx.NoContent(http.StatusNoContent)
+	}
+	latest := slices.MinFunc(h.prompts, func(a, b api.Prompt) int {
+		return compareNewest(a.Message.CreatedAt, a.Id, b.Message.CreatedAt, b.Id)
+	})
+	h.mu.RUnlock()
+	return ctx.JSON(http.StatusOK, latest)
+}
+
 func (h *MockHandler) CreatePrompt(ctx *echo.Context) error {
 	contentType := strings.ToLower(ctx.Request().Header.Get(echo.HeaderContentType))
 	if !strings.HasPrefix(contentType, echo.MIMEMultipartForm) {
@@ -321,7 +334,8 @@ func (h *MockHandler) SearchPrompts(ctx *echo.Context, params api.SearchPromptsP
 		}
 	}
 	items := h.matchingPrompts(func(p api.Prompt) bool {
-		return matchesMessage(p.Message, params.Q, params.AuthorId, params.From, params.To)
+		return (params.Anonymous == nil || (p.Message.Author == nil) == *params.Anonymous) &&
+			matchesMessage(p.Message, params.Q, params.AuthorId, params.From, params.To)
 	})
 	ascending := params.Order != nil && *params.Order == api.SearchPromptsParamsOrderAsc
 	return writePromptPage(ctx, items, counts, ascending, params.Limit, params.Cursor)
