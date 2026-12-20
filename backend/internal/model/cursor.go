@@ -9,5 +9,5 @@ import (
 type Cursor struct {
 	ID         uuid.UUID
 	CreatedAt  time.Time
-	StampCount *uint32  // w の数か total の数が入る
+	StampCount *uint32 // w の数か total の数が入る
 }

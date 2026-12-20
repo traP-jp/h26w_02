@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { useStamps } from '../composables/useStamps'
+
+const { session, busy, disconnect } = useStamps()
+
 const menus = [
   { label: '投稿を見る', to: '/' },
-  //{ label: 'test', to: '/hello' }
   { label: 'お題一覧', to: '/odai' },
   { label: 'ランキング', to: '/ranking' },
   { label: '検索', to: '/search' },
-  { label: 'test:お題を投稿する', to: '/odai/post' },
-  { label: 'test:ボケを投稿する', to: '/boke/post' },
+  { label: 'お題を投稿する', to: '/odai/post' },
+  { label: 'ボケを投稿する', to: '/boke/post' },
   { label: 'test:health', to: '/health' }
 ]
 </script>
@@ -18,6 +21,11 @@ const menus = [
       <li v-for="value in menus" :key="value.to" class="sidebar-item">
         <RouterLink :to="value.to">{{ value.label }}</RouterLink>
       </li>
+      <li v-if="session.connected" class="sidebar-item">
+        <button type="button" :disabled="busy" @click="disconnect">
+          草スタンプの連携を解除
+        </button>
+      </li>
     </ul>
   </aside>
 </template>
@@ -26,12 +34,10 @@ const menus = [
 .sidebar {
   position: sticky;
   top: 0;
-  width: 22%;
   height: 100dvh;
   background: var(--yellow);
   padding: 20px;
   box-sizing: border-box;
-  flex-shrink: 0;
   overflow-y: auto;
 }
 
@@ -58,7 +64,46 @@ const menus = [
   background: var(--yellow-shadow);
 }
 
+.sidebar-item button {
+  padding: 8px 12px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
 .sidebar ul {
   padding-left: 0;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 8px 16px;
+    overflow-y: visible;
+  }
+
+  .sidebar > div {
+    display: none;
+  }
+
+  .sidebar ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .sidebar-item {
+    flex: none;
+    margin: 0;
+  }
+
+  .sidebar-item a {
+    padding: 8px 12px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
 }
 </style>

@@ -1,119 +1,105 @@
 <script setup lang="ts">
-import { BasiqAvatar, BasiqCard } from 'basiq-ui'
-
-import wImage from '../assets/w.png'
 import type { components } from '../types/openapi'
-import { renderMarkdown } from './markdown'
-import 'katex/dist/katex.min.css'
+import MarkdownContent from './MarkdownContent.vue'
+import PromptContent from './PromptContent.vue'
+import StampCount from './StampCount.vue'
+import TraqAuthor from './TraqAuthor.vue'
 
-defineProps<{ post: components['schemas']['Joke'] }>()
-
-function formatPostDate(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('ja-JP', {
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }).format(date)
-}
+withDefaults(
+  defineProps<{
+    post: components['schemas']['Joke']
+    showPromptLink?: boolean
+    rank?: number
+    rankMetric?: 'w' | 'total'
+  }>(),
+  { showPromptLink: true, rankMetric: 'w' }
+)
 </script>
 
 <template>
-  <BasiqCard class="post-card">
-    <div class="post-content">
-      <section
-        class="prompt"
-        :class="{ 'prompt-text-only': !post.prompt.message.imageUrl }"
-        aria-label="お題"
+  <article class="post-card">
+    <strong v-if="rank !== undefined" class="rank-badge">第{{ rank }}位</strong>
+    <section class="prompt" aria-label="お題">
+      <RouterLink
+        v-if="showPromptLink"
+        class="prompt-link"
+        :to="{ name: 'prompt-jokes', params: { promptId: post.prompt.id } }"
+        :aria-label="`このお題のボケを見る: ${post.prompt.message.content || '画像のお題'}`"
+        ><span aria-hidden="true">↗</span></RouterLink
       >
-        <a
-          class="prompt-link"
-          :href="`https://q.trap.jp/messages/${encodeURIComponent(post.prompt.message.id)}`"
-          :aria-label="`traQでお題を見る: ${post.prompt.message.content}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          ><span aria-hidden="true">↗</span></a
-        >
-        <div
-          class="markdown-body"
-          v-html="renderMarkdown(post.prompt.message.content)"
-        ></div>
-      </section>
+      <PromptContent
+        class="markdown-body framed"
+        :message="post.prompt.message"
+      />
+    </section>
 
-      <section class="answer" aria-label="ボケ">
-        <div
-          class="markdown-body answer-text"
-          v-html="renderMarkdown(post.message.content)"
-        ></div>
-      </section>
+    <section class="answer" aria-label="ボケ">
+      <MarkdownContent
+        class="markdown-body answer-text"
+        :content="post.message.content"
+      />
+    </section>
 
-      <footer class="post-footer">
-        <span class="w-count" :aria-label="`草スタンプ ${post.wStampCount} 件`">
-          <img :src="wImage" alt="" />
-          <strong>{{ post.wStampCount }}</strong>
-        </span>
-        <div class="author">
-          <BasiqAvatar
-            :src="`https://q.trap.jp/api/v3/public/icon/${encodeURIComponent(post.message.author?.name ?? 'BOT_ogiri')}`"
-            :name="post.message.author?.displayName ?? 'BOT_ogiri'"
-            alt=""
-            :size="20"
-          />
-          <span class="author-name">
-            {{ post.message.author?.displayName ?? 'BOT_ogiri'
-            }}<span v-if="post.message.author" class="author-handle">
-              (@{{ post.message.author.name }})</span
-            >
-          </span>
-          <time class="post-date" :datetime="post.message.createdAt">
-            {{ formatPostDate(post.message.createdAt) }}
-          </time>
-        </div>
-        <a
-          :href="`https://q.trap.jp/messages/${encodeURIComponent(post.message.id)}`"
-          target="_blank"
-          rel="noopener noreferrer"
-          >traQで開く</a
-        >
-      </footer>
-    </div>
-  </BasiqCard>
+    <footer class="post-footer">
+      <StampCount :post="post" :metric="rankMetric" />
+      <div class="author">
+        <TraqAuthor :author="post.message.author" fallback-name="BOT_boQete" />
+      </div>
+      <a
+        :href="`https://q.trap.jp/messages/${encodeURIComponent(post.message.id)}`"
+        target="_blank"
+        rel="noopener noreferrer"
+        >traQで開く</a
+      >
+    </footer>
+  </article>
 </template>
 
 <style scoped>
 .post-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--post-card-max-width);
   min-width: 0;
+  padding: var(--basiq-space-300) var(--basiq-space-400);
   border: 1px solid var(--basiq-color-border-separator);
   border-radius: 8px;
   background: var(--basiq-color-surface-base);
+  color: var(--basiq-color-content-default);
+  font-family: var(--basiq-font-family-sans);
+  overflow: hidden;
 }
 
-.post-content {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+.rank-badge {
+  place-self: center start;
+  padding: 4px 8px;
+  border: 1px solid var(--basiq-color-border-separator);
+  border-radius: 6px;
+  background: var(--basiq-color-surface-container);
+  color: var(--basiq-color-content-default);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .prompt {
   position: relative;
+  display: grid;
+  align-items: center;
   min-width: 0;
-  border: 1px solid var(--basiq-color-border-separator);
+  border: 1px solid var(--basiq-color-border-control);
   border-radius: 8px;
   background: var(--basiq-color-surface-base);
   color: var(--basiq-color-content-default);
   font-size: 1.1rem;
   font-weight: 600;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  transition: background-color 0.15s;
 }
 
-.prompt-text-only {
-  border-color: var(--basiq-color-border-control);
-}
-
-.prompt-text-only::before {
+.prompt::before {
   position: absolute;
   inset: 7px;
   border: 1px solid var(--basiq-color-border-control);
@@ -122,9 +108,16 @@ function formatPostDate(value: string): string {
   pointer-events: none;
 }
 
-.prompt:hover,
-.prompt:focus-within {
-  border-color: var(--basiq-color-border-control);
+/* 本文と同じセルに重ねて、長文のときだけ 4:3 より高くする。 */
+.prompt::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+
+.prompt:has(.prompt-link:hover, .prompt-link:focus-visible) {
   background: var(--basiq-color-button-background-neutral-outline-hover);
 }
 
@@ -151,15 +144,19 @@ function formatPostDate(value: string): string {
 }
 
 .prompt .markdown-body {
-  padding: 10px 36px 10px 12px;
-  pointer-events: none;
-}
-
-.prompt-text-only .markdown-body {
+  grid-area: 1 / 1;
   box-sizing: border-box;
   width: 100%;
-  padding: 20px 36px 20px 24px;
+  padding: 20px 24px;
   text-align: left;
+}
+
+.prompt-link + .markdown-body {
+  padding-right: 36px;
+}
+
+.prompt:has(img) .markdown-body {
+  padding: 14px;
 }
 
 .prompt .markdown-body :deep(a) {
@@ -168,25 +165,8 @@ function formatPostDate(value: string): string {
   pointer-events: auto;
 }
 
-.w-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  color: var(--text-h);
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.w-count img {
-  display: block;
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
 .answer {
-  border-top: 1px solid var(--border);
+  min-width: 0;
   padding-top: 10px;
 }
 
@@ -195,11 +175,13 @@ function formatPostDate(value: string): string {
   font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.35;
+  text-align: center;
 }
 
 .markdown-body {
   min-width: 0;
   overflow-wrap: anywhere;
+  overflow-x: auto;
 }
 
 .markdown-body :deep(> :last-child) {
@@ -229,21 +211,11 @@ function formatPostDate(value: string): string {
 .author {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
   justify-self: end;
   justify-content: flex-end;
+  width: min(100%, 22ch);
   min-width: 0;
   text-align: right;
-}
-
-.author-name {
-  color: var(--text-h);
-  overflow-wrap: anywhere;
-}
-
-.post-date {
-  white-space: nowrap;
 }
 
 .post-footer a {

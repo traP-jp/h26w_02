@@ -372,6 +372,9 @@ type SearchPromptsParams struct {
 	// AuthorId 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。
 	AuthorId *AuthorId `form:"authorId,omitempty" json:"authorId,omitempty"`
 
+	// Anonymous true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。
+	Anonymous *bool `form:"anonymous,omitempty" json:"anonymous,omitempty"`
+
 	// Limit 1 ページあたりの最大件数
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -500,12 +503,21 @@ type ServerInterface interface {
 	// ListJokes タイムライン用のボケを新着順で取得する
 	// (GET /jokes)
 	ListJokes(ctx *echo.Context, params ListJokesParams) error
+	// AddWStamp ボケの traQ メッセージに本人として草スタンプを1個追加
+	// (POST /jokes/{jokeId}/w)
+	AddWStamp(ctx *echo.Context, jokeId openapi_types.UUID) error
+	// GetMe ログイン中のユーザー情報を取得
+	// (GET /me)
+	GetMe(ctx *echo.Context) error
 	// ListPrompts お題を新着順で取得
 	// (GET /prompts)
 	ListPrompts(ctx *echo.Context, params ListPromptsParams) error
 	// CreatePrompt お題を投稿
 	// (POST /prompts)
 	CreatePrompt(ctx *echo.Context) error
+	// GetCurrentPrompt traQ の #gps/ogiri で現在のお題を取得
+	// (GET /prompts/current)
+	GetCurrentPrompt(ctx *echo.Context) error
 	// GetPrompt お題を 1 件取得
 	// (GET /prompts/{promptId})
 	GetPrompt(ctx *echo.Context, promptId PromptId) error
@@ -574,6 +586,31 @@ func (w *ServerInterfaceWrapper) ListJokes(ctx *echo.Context) error {
 	return err
 }
 
+// AddWStamp converts echo context to params.
+func (w *ServerInterfaceWrapper) AddWStamp(ctx *echo.Context) error {
+	var err error
+	// ------------- Path parameter "jokeId" -------------
+	var jokeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jokeId", ctx.Param("jokeId"), &jokeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: ctx.Request().URL.RawPath == ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter jokeId: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.AddWStamp(ctx, jokeId)
+	return err
+}
+
+// GetMe converts echo context to params.
+func (w *ServerInterfaceWrapper) GetMe(ctx *echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetMe(ctx)
+	return err
+}
+
 // ListPrompts converts echo context to params.
 func (w *ServerInterfaceWrapper) ListPrompts(ctx *echo.Context) error {
 	var err error
@@ -612,6 +649,15 @@ func (w *ServerInterfaceWrapper) CreatePrompt(ctx *echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.CreatePrompt(ctx)
+	return err
+}
+
+// GetCurrentPrompt converts echo context to params.
+func (w *ServerInterfaceWrapper) GetCurrentPrompt(ctx *echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetCurrentPrompt(ctx)
 	return err
 }
 
@@ -837,6 +883,13 @@ func (w *ServerInterfaceWrapper) SearchPrompts(ctx *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter authorId: %s", err))
 	}
 
+	// ------------- Optional query parameter "anonymous" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "anonymous", ctx.QueryParams(), &params.Anonymous, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter anonymous: %s", err))
+	}
+
 	// ------------- Optional query parameter "limit" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", ctx.QueryParams(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
@@ -942,6 +995,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/users/:userId", wrapper.GetUser, options.OperationMiddlewares["getUser"]...)
 	router.GET(options.BaseURL+"/prompts", wrapper.ListPrompts, options.OperationMiddlewares["listPrompts"]...)
 	router.POST(options.BaseURL+"/prompts", wrapper.CreatePrompt, options.OperationMiddlewares["createPrompt"]...)
+	router.GET(options.BaseURL+"/prompts/current", wrapper.GetCurrentPrompt, options.OperationMiddlewares["getCurrentPrompt"]...)
 	router.GET(options.BaseURL+"/prompts/:promptId", wrapper.GetPrompt, options.OperationMiddlewares["getPrompt"]...)
 	router.GET(options.BaseURL+"/prompts/:promptId/jokes", wrapper.ListPromptJokes, options.OperationMiddlewares["listPromptJokes"]...)
 	router.POST(options.BaseURL+"/prompts/:promptId/jokes", wrapper.CreateJoke, options.OperationMiddlewares["createJoke"]...)

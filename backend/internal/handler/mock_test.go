@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -29,6 +30,55 @@ func TestMockHealth(t *testing.T) {
 	if got := strings.TrimSpace(w.Body.String()); got != `{"status":"ok"}` {
 		t.Fatalf("health body = %s", got)
 	}
+}
+
+func TestMockListUsers(t *testing.T) {
+	e := newMockEcho()
+	const path = "/api/users"
+	sora := api.User{Id: uuid.MustParse(soraAuthorID), Name: "sora", DisplayName: "そら"}
+	seeded := []api.User{
+		sora,
+		{Id: uuid.MustParse("b0000000-0000-4000-8000-000000000002"), Name: "ren", DisplayName: "れん"},
+		{Id: uuid.MustParse("b0000000-0000-4000-8000-000000000003"), Name: "mock_user", DisplayName: "Mock User"},
+	}
+	for _, tc := range []struct {
+		name  string
+		query string
+		want  []api.User
+	}{
+		{name: "all users", want: seeded},
+		{name: "exact match", query: "?name=sora", want: []api.User{sora}},
+		{name: "no match", query: "?name=nobody", want: []api.User{}},
+		{name: "case sensitive", query: "?name=Sora", want: []api.User{}},
+		{name: "valid webhook name", query: "?name=" + url.QueryEscape("Webhook#abcdefghijklmnopqrstuv"), want: []api.User{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := mockGet[[]api.User](t, e, path+tc.query)
+			if got == nil || !slices.Equal(got, tc.want) {
+				t.Fatalf("users = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+	for _, name := range []string{"", "so.ra", strings.Repeat("a", 33), "Webhook#short"} {
+		mockError(t, e, http.MethodGet, path+"?name="+url.QueryEscape(name), "", nil, http.StatusBadRequest, "INVALID_QUERY", "name")
+	}
+}
+
+func TestMockGetUser(t *testing.T) {
+	e := newMockEcho()
+	const path = "/api/users/"
+	want := api.User{Id: uuid.MustParse(soraAuthorID), Name: "sora", DisplayName: "そら"}
+	if got := mockGet[api.User](t, e, path+soraAuthorID); got != want {
+		t.Fatalf("user = %+v, want %+v", got, want)
+	}
+
+	const unknownUserID = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+	w := mockRequest(t, e, http.MethodGet, path+unknownUserID, "", nil, http.StatusNotFound)
+	wantErr := api.Error{Code: "USER_NOT_FOUND", Message: "User was not found."}
+	if got := decodeMock[api.Error](t, w); got != wantErr {
+		t.Fatalf("error = %+v, want %+v", got, wantErr)
+	}
+	mockError(t, e, http.MethodGet, path+"not-a-uuid", "", nil, http.StatusBadRequest, "INVALID_QUERY", "userId")
 }
 
 func TestMockListAndGetPrompts(t *testing.T) {
