@@ -430,6 +430,10 @@ paths:
           $ref: "#/components/parameters/SearchQuery"
         -
           $ref: "#/components/parameters/AuthorId"
+        -
+          $ref: "#/components/parameters/From"
+        -
+          $ref: "#/components/parameters/To"
         - name: anonymous
           in: query
           description: true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。
@@ -464,6 +468,10 @@ paths:
           $ref: "#/components/parameters/SearchQuery"
         -
           $ref: "#/components/parameters/AuthorId"
+        -
+          $ref: "#/components/parameters/From"
+        -
+          $ref: "#/components/parameters/To"
         -
           name: promptId
           in: query
@@ -560,7 +568,15 @@ components:
     From:
       name: from
       in: query
-      description: 指定日時以降の投稿を返す。省略時は日時で絞り込まない。
+      description: 指定日時以降の投稿を返す。省略時は下限なし。
+      schema:
+        type: string
+        format: date-time
+
+    To:
+      name: to
+      in: query
+      description: 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。
       schema:
         type: string
         format: date-time

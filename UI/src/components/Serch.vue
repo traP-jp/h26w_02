@@ -24,6 +24,8 @@ const authorPattern = String.raw`(?:${uuidPattern}|@?(?:[a-zA-Z0-9_\-]{1,32}|Web
 const tab = ref('prompts')
 const keyword = ref('')
 const author = ref('')
+const from = ref('')
+const to = ref('')
 const promptId = ref('')
 const minW = ref<number | ''>('')
 const minTotal = ref<number | ''>('')
@@ -43,6 +45,8 @@ const {
 const hasFilters = computed(
   () =>
     !!author.value ||
+    !!from.value ||
+    !!to.value ||
     (tab.value === 'jokes' &&
       (!!promptId.value ||
         minW.value !== '' ||
@@ -52,6 +56,8 @@ const hasFilters = computed(
 
 function resetFilters() {
   author.value = ''
+  from.value = ''
+  to.value = ''
   promptId.value = ''
   minW.value = ''
   minTotal.value = ''
@@ -61,7 +67,14 @@ function resetFilters() {
 function handleSearch() {
   const authorId = uuid.test(author.value) ? author.value : undefined
   const authorName = authorId ? undefined : author.value.replace(/^@/, '')
-  const params = { q: keyword.value.trim(), authorId }
+  const params = {
+    q: keyword.value.trim(),
+    authorId,
+    from: from.value ? new Date(from.value).toISOString() : undefined,
+    to: to.value
+      ? new Date(new Date(to.value).getTime() + 60_000).toISOString()
+      : undefined
+  }
   if (tab.value === 'prompts') {
     startSearch({ target: 'prompts', params, authorName })
   } else {
@@ -201,6 +214,43 @@ function revealInvalidField(event: Event) {
                   placeholder="お題の UUID"
                 />
               </label>
+              <fieldset class="date-filter">
+                <legend>投稿日時</legend>
+                <div class="date-range">
+                  <div>
+                    <input
+                      v-model="from"
+                      type="datetime-local"
+                      aria-label="開始日時"
+                    />
+                    <NButton
+                      v-if="from"
+                      text
+                      attr-type="button"
+                      aria-label="開始日時をクリア"
+                      @click="from = ''"
+                      >クリア</NButton
+                    >
+                  </div>
+                  <span aria-hidden="true">〜</span>
+                  <div>
+                    <input
+                      v-model="to"
+                      type="datetime-local"
+                      aria-label="終了日時"
+                      :min="from || undefined"
+                    />
+                    <NButton
+                      v-if="to"
+                      text
+                      attr-type="button"
+                      aria-label="終了日時をクリア"
+                      @click="to = ''"
+                      >クリア</NButton
+                    >
+                  </div>
+                </div>
+              </fieldset>
             </div>
             <div class="filter-actions">
               <NButton
@@ -401,6 +451,49 @@ select {
   background: var(--basiq-color-surface-base);
   border: 1px solid var(--basiq-color-border-control);
   border-radius: 5px;
+}
+
+.date-filter {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.date-filter legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.date-range input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.date-range span {
+  padding-block: 6px;
+}
+
+@container (width < 360px) {
+  .date-range {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .date-range span {
+    justify-self: center;
+    padding: 0;
+  }
 }
 
 .filter-actions {

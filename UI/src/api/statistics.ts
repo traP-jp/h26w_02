@@ -2,6 +2,7 @@ import type { jokeResponse } from '../types/joke'
 import type { promptResponse } from '../types/prompt'
 import type {
   PaginationParams,
+  PostSearchParams,
   RankingParams,
   SearchJokesParams,
   SearchParams,
@@ -17,6 +18,15 @@ function setPaginationParams(params: URLSearchParams, query: PaginationParams) {
   if (query.cursor !== undefined && query.cursor !== '') {
     params.set('cursor', query.cursor)
   }
+}
+
+function postSearchParams(query: PostSearchParams) {
+  const params = new URLSearchParams()
+  for (const key of ['q', 'authorId', 'from', 'to'] as const) {
+    const value = query[key]
+    if (value) params.set(key, value)
+  }
+  return params
 }
 
 function withQuery(path: string, params: URLSearchParams): string {
@@ -39,14 +49,7 @@ export async function searchPrompts(
   query: SearchPromptsParams = {},
   options?: { signal?: AbortSignal }
 ): Promise<promptResponse> {
-  const params = new URLSearchParams()
-
-  if (query.q !== undefined && query.q !== '') {
-    params.set('q', query.q)
-  }
-  if (query.authorId !== undefined && query.authorId !== '') {
-    params.set('authorId', query.authorId)
-  }
+  const params = postSearchParams(query)
   if (query.anonymous !== undefined) {
     params.set('anonymous', String(query.anonymous))
   }
@@ -59,14 +62,7 @@ export async function searchJokes(
   query: SearchJokesParams = {},
   options?: { signal?: AbortSignal }
 ): Promise<jokeResponse> {
-  const params = new URLSearchParams()
-
-  if (query.q !== undefined && query.q !== '') {
-    params.set('q', query.q)
-  }
-  if (query.authorId !== undefined && query.authorId !== '') {
-    params.set('authorId', query.authorId)
-  }
+  const params = postSearchParams(query)
   if (query.promptId !== undefined && query.promptId !== '') {
     params.set('promptId', query.promptId)
   }

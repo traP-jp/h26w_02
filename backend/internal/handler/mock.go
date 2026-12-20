@@ -305,8 +305,11 @@ func (h *MockHandler) SearchPrompts(ctx *echo.Context, params api.SearchPromptsP
 	if params.Q != nil && *params.Q == "" {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("q", "Search query must not be empty."))
 	}
+	if err := validateSearchPeriod(params.From, params.To); err != nil {
+		return ctx.JSON(http.StatusBadRequest, err)
+	}
 	items := h.matchingPrompts(func(p api.Prompt) bool {
-		return matchesMessage(p.Message, params.Q, params.AuthorId)
+		return matchesMessage(p.Message, params.Q, params.AuthorId, params.From, params.To)
 	})
 	return writePromptPage(ctx, items, params.Limit, params.Cursor)
 }
@@ -314,6 +317,9 @@ func (h *MockHandler) SearchPrompts(ctx *echo.Context, params api.SearchPromptsP
 func (h *MockHandler) SearchJokes(ctx *echo.Context, params api.SearchJokesParams) error {
 	if params.Q != nil && *params.Q == "" {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("q", "Search query must not be empty."))
+	}
+	if err := validateSearchPeriod(params.From, params.To); err != nil {
+		return ctx.JSON(http.StatusBadRequest, err)
 	}
 	if params.MinWStampCount != nil && *params.MinWStampCount < 0 {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("minWStampCount", "Minimum w stamp count must be non-negative."))
@@ -329,7 +335,7 @@ func (h *MockHandler) SearchJokes(ctx *echo.Context, params api.SearchJokesParam
 		}
 	}
 	items := h.matchingJokes(func(j api.Joke) bool {
-		return matchesMessage(j.Message, params.Q, params.AuthorId) &&
+		return matchesMessage(j.Message, params.Q, params.AuthorId, params.From, params.To) &&
 			(params.PromptId == nil || j.Prompt.Id == *params.PromptId) &&
 			(params.MinWStampCount == nil || j.WStampCount >= *params.MinWStampCount) &&
 			(params.MinTotalStampCount == nil || j.TotalStampCount >= *params.MinTotalStampCount)
@@ -381,9 +387,18 @@ func (h *MockHandler) matchingJokes(match func(api.Joke) bool) []api.Joke {
 	return items
 }
 
-func matchesMessage(message api.Message, query *api.SearchQuery, authorID *api.AuthorId) bool {
+func validateSearchPeriod(from, to *time.Time) *api.Error {
+	if from != nil && to != nil && !from.Before(*to) {
+		return invalidQuery("to", "End time must be after start time.")
+	}
+	return nil
+}
+
+func matchesMessage(message api.Message, query *api.SearchQuery, authorID *api.AuthorId, from, to *time.Time) bool {
 	return (query == nil || strings.Contains(strings.ToLower(message.Content), strings.ToLower(*query))) &&
-		(authorID == nil || (message.Author != nil && message.Author.Id == *authorID))
+		(authorID == nil || (message.Author != nil && message.Author.Id == *authorID)) &&
+		(from == nil || !message.CreatedAt.Before(*from)) &&
+		(to == nil || message.CreatedAt.Before(*to))
 }
 
 func compareNewest(aTime time.Time, aID uuid.UUID, bTime time.Time, bID uuid.UUID) int {

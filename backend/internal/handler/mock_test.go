@@ -265,6 +265,38 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 	}
 }
 
+func TestMockSearchPeriod(t *testing.T) {
+	e := newMockEcho()
+	for _, tc := range []struct {
+		target string
+		query  string
+		want   []int
+	}{
+		{"prompts", "from=2026-04-03T09:02:00Z&to=2026-04-03T09:04:00Z", []int{3, 2}},
+		{"prompts", "from=2026-04-03T09:03:00Z", []int{4, 3}},
+		{"prompts", "to=2026-04-03T09:03:00Z", []int{2, 1}},
+		{"jokes", "from=2026-04-03T09:06:00Z&to=2026-04-03T09:08:00Z", []int{7, 6}},
+		{"jokes", "from=2026-04-03T09:11:00Z", []int{12, 11}},
+		{"jokes", "to=2026-04-03T09:07:00Z", []int{6, 5}},
+	} {
+		path := "/api/search/" + tc.target + "?" + tc.query
+		page := mockGet[struct {
+			Items []struct{ Message api.Message }
+		}](t, e, path)
+		var minutes []int
+		for _, item := range page.Items {
+			minutes = append(minutes, item.Message.CreatedAt.UTC().Minute())
+		}
+		if !slices.Equal(minutes, tc.want) {
+			t.Errorf("%s: got minutes %v, want %v", path, minutes, tc.want)
+		}
+	}
+	for _, target := range []string{"prompts", "jokes"} {
+		path := "/api/search/" + target
+		mockError(t, e, http.MethodGet, path+"?from=2026-04-03T09:04:00Z&to=2026-04-03T09:02:00Z", "", nil, http.StatusBadRequest, "INVALID_QUERY", "to")
+	}
+}
+
 func newMockEcho() *echo.Echo {
 	e := echo.New()
 	e.Use(MockParameterErrors)

@@ -19,17 +19,20 @@ export type SearchResponse = {
   nextCursor: string | null
 }
 
-export type SearchPromptsParams = PaginationParams & {
+export type PostSearchParams = PaginationParams & {
   q?: string
   authorId?: string
+  from?: string
+  to?: string
+}
+
+export type SearchPromptsParams = PostSearchParams & {
   anonymous?: boolean
 }
 
 export type SearchJokesSort = 'newest' | 'wStampCount' | 'totalStampCount'
 
-export type SearchJokesParams = PaginationParams & {
-  q?: string
-  authorId?: string
+export type SearchJokesParams = PostSearchParams & {
   promptId?: string
   minWStampCount?: number
   minTotalStampCount?: number

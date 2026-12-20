@@ -548,8 +548,10 @@ export interface components {
   parameters: {
     /** @description boQete のお題 ID。UUID の形式が不正な場合は HTTP 400、有効な UUID に対応するお題が存在しない場合は HTTP 404。 */
     PromptId: string
-    /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+    /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
     From: string
+    /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+    To: string
     /** @description 本文の部分一致。省略時は本文で絞り込まない。 */
     SearchQuery: string
     /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
@@ -801,7 +803,7 @@ export interface operations {
   listPrompts: {
     parameters: {
       query?: {
-        /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
         from?: components['parameters']['From']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
@@ -923,7 +925,7 @@ export interface operations {
   listPromptJokes: {
     parameters: {
       query?: {
-        /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
         from?: components['parameters']['From']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
@@ -1056,6 +1058,10 @@ export interface operations {
         q?: components['parameters']['SearchQuery']
         /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
         authorId?: components['parameters']['AuthorId']
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
+        from?: components['parameters']['From']
+        /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+        to?: components['parameters']['To']
         /** @description true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。 */
         anonymous?: boolean
         /** @description 1 ページあたりの最大件数 */
@@ -1089,6 +1095,10 @@ export interface operations {
         q?: components['parameters']['SearchQuery']
         /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
         authorId?: components['parameters']['AuthorId']
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
+        from?: components['parameters']['From']
+        /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+        to?: components['parameters']['To']
         /** @description 指定した boQete のお題 ID に対するボケに絞る。省略時はお題で絞り込まない。存在しないお題 ID の場合は結果 0 件を返す。 */
         promptId?: string
         /** @description この個数以上の :w: が付いたボケに絞る */
