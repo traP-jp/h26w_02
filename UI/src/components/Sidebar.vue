@@ -46,6 +46,7 @@ const menus = [
 .brand {
   display: block;
   width: 60%;
+  margin-left: 5%;
 }
 
 .brand img {
