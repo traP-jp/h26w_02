@@ -15,7 +15,7 @@ func (b *Bot) FetchMessages(
 	since, until *time.Time,
 ) ([]traq.Message, bool, error) {
 	req := b.Ws.API().
-		MessageApi.
+		MessageAPI.
 		GetMessages(ctx, b.originalChannel).
 		Limit(limit).
 		Order(order)
@@ -38,7 +38,7 @@ func (b *Bot) FetchMessages(
 // 全ユーザー一覧を取得
 func (b *Bot) FetchUsers(ctx context.Context) ([]traq.User, error) {
 	users, _, err := b.Ws.API().
-		UserApi.
+		UserAPI.
 		GetUsers(ctx).
 		IncludeSuspended(true).
 		Execute()
@@ -51,7 +51,7 @@ func (b *Bot) FetchUsers(ctx context.Context) ([]traq.User, error) {
 // traQ ID → UUID
 func (b *Bot) FetchUserByName(ctx context.Context, name string) (*traq.User, error) {
 	users, _, err := b.Ws.API().
-		UserApi.
+		UserAPI.
 		GetUsers(ctx).
 		Name(name).
 		Execute()
@@ -67,7 +67,7 @@ func (b *Bot) FetchUserByName(ctx context.Context, name string) (*traq.User, err
 // UUID → traQ ID
 func (b *Bot) FetchUserByID(ctx context.Context, userID string) (*traq.UserDetail, error) {
 	user, _, err := b.Ws.API().
-		UserApi.
+		UserAPI.
 		GetUser(ctx, userID).
 		Execute()
 	if err != nil {
@@ -77,13 +77,13 @@ func (b *Bot) FetchUserByID(ctx context.Context, userID string) (*traq.UserDetai
 }
 
 func (b *Bot) FetchMessage(ctx context.Context, id string) (*traq.Message, error) {
-	msg, _, err := b.Ws.API().MessageApi.GetMessage(ctx, id).Execute()
+	msg, _, err := b.Ws.API().MessageAPI.GetMessage(ctx, id).Execute()
 	return msg, err
 }
 
 // MessagePage uses an offset to avoid dropping messages with equal timestamps.
 func (b *Bot) MessagePage(ctx context.Context, offset int32) ([]traq.Message, bool, error) {
-	msgs, resp, err := b.Ws.API().MessageApi.GetMessages(ctx, b.originalChannel).Order("desc").Limit(100).Offset(offset).Execute()
+	msgs, resp, err := b.Ws.API().MessageAPI.GetMessages(ctx, b.originalChannel).Order("desc").Limit(100).Offset(offset).Execute()
 	if err != nil {
 		return nil, false, err
 	}

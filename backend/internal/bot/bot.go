@@ -2,14 +2,20 @@ package bot
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
+	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 
 	traqwsbot "github.com/traPtitech/traq-ws-bot"
 	"github.com/traPtitech/traq-ws-bot/payload"
 )
+
+const traqAPIBaseURL = "https://q.trap.jp/api/v3"
 
 func New(ctx context.Context, token, channelID string) (*Bot, error) {
 
@@ -26,7 +32,7 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	})
 
 	if channelID == "" {
-		channelList, _, err := bot.API().ChannelApi.GetChannels(ctx).Execute()
+		channelList, _, err := bot.API().ChannelAPI.GetChannels(ctx).Execute()
 		if err != nil {
 			return nil, err
 		}
@@ -54,11 +60,11 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	if id, err := uuid.Parse(channelID); err != nil || id == uuid.Nil {
 		return nil, errors.New("no valid traQ channel configured or found")
 	}
-	me, _, err := bot.API().MeApi.GetMe(ctx).Execute()
+	userID, err := fetchMyUserID(ctx, http.DefaultClient, traqAPIBaseURL, token)
 	if err != nil {
 		return nil, err
 	}
-	stamps, _, err := bot.API().StampApi.GetStamps(ctx).Execute()
+	stamps, _, err := bot.API().StampAPI.GetStamps(ctx).Execute()
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +80,8 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	}
 
 	instance := Bot{
-		Ws: bot, UserID: me.Id,
+		Ws:              bot,
+		UserID:          userID,
 		token:           token,
 		originalChannel: channelID,
 		wStampID:        wStampID,
@@ -82,6 +89,43 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 
 	return &instance, nil
 
+}
+
+func fetchMyUserID(ctx context.Context, client *http.Client, baseURL, token string) (string, error) {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/users/me", nil)
+	if err != nil {
+		return "", fmt.Errorf("create traQ /users/me request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("fetch traQ /users/me: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("traQ /users/me returned HTTP %d", resp.StatusCode)
+	}
+
+	// Decode only the ID so new traQ permissions and fields do not break startup.
+	var me struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&me); err != nil {
+		return "", fmt.Errorf("decode traQ /users/me response: %w", err)
+	}
+	id, err := uuid.Parse(me.ID)
+	if err != nil {
+		return "", fmt.Errorf("invalid traQ /users/me ID: %w", err)
+	}
+	if id == uuid.Nil {
+		return "", errors.New("traQ /users/me ID is a nil UUID")
+	}
+	return me.ID, nil
 }
 
 func (b *Bot) OnError(fn func(message string)) {

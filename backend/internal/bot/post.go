@@ -120,7 +120,7 @@ func (b *Bot) PostJoke(
 }
 
 func (b *Bot) publish(ctx context.Context, content string) (*traq.Message, error) {
-	msg, resp, err := b.Ws.API().MessageApi.PostMessage(ctx, b.originalChannel).
+	msg, resp, err := b.Ws.API().MessageAPI.PostMessage(ctx, b.originalChannel).
 		PostMessageRequest(traq.PostMessageRequest{Content: content, Embed: traq.PtrBool(true)}).Execute()
 	if err != nil {
 		if resp == nil || resp.StatusCode < 400 || resp.StatusCode >= 500 || resp.StatusCode == 408 {

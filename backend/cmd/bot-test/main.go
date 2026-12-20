@@ -49,7 +49,7 @@ func main() {
 		// "!ping" と言われたら返信してみる
 		if p.Message.PlainText == "!ping" {
 			_, _, err := bot.API().
-				MessageApi.
+				MessageAPI.
 				PostMessage(context.Background(), p.Message.ChannelID).
 				PostMessageRequest(traq.PostMessageRequest{
 					Content: "pong!",
@@ -63,7 +63,7 @@ func main() {
 		if p.Message.PlainText == "!quote" {
 			content := "ボケのテスト\n\nhttps://q.trap.jp/messages/" + p.Message.ID
 			_, _, err := bot.API().
-				MessageApi.
+				MessageAPI.
 				PostMessage(context.Background(), p.Message.ChannelID).
 				PostMessageRequest(traq.PostMessageRequest{
 					Content: content,
@@ -90,7 +90,7 @@ func main() {
 
 			content := "お題「画像お題テスト」\n\nhttps://q.trap.jp/files/" + fileID
 			_, _, err = bot.API().
-				MessageApi.
+				MessageAPI.
 				PostMessage(context.Background(), p.Message.ChannelID).
 				PostMessageRequest(traq.PostMessageRequest{
 					Content: content,
@@ -105,7 +105,7 @@ func main() {
 	})
 
 	ctx := context.Background()
-	chList, _, err := bot.API().ChannelApi.GetChannels(ctx).Execute()
+	chList, _, err := bot.API().ChannelAPI.GetChannels(ctx).Execute()
 
 	//step2
 	channelID, err := findChannelID(chList.Public, "event/hackathon/26winter/02/test")

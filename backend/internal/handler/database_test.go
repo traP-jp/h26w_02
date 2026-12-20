@@ -64,7 +64,7 @@ func TestMariaDBAPI(t *testing.T) {
 		case "GET /api/v3/users/me":
 			obj = traq.MyUserDetail{Id: botID}
 		case "GET /api/v3/stamps":
-			obj = []traq.Stamp{{Id: stampID, Name: "w"}}
+			obj = []traq.StampWithThumbnail{{Id: stampID, Name: "w"}}
 		case "GET /api/v3/users":
 			obj = []traq.User{user}
 		case "GET /api/v3/channels/" + channel + "/messages":
