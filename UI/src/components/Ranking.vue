@@ -169,14 +169,16 @@ h1 {
 
 .ranking-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  justify-items: center;
+  gap: 12px;
   margin: 16px 0;
   padding: 0;
   list-style: none;
 }
 
 .ranked-joke {
+  width: min(100%, var(--post-card-max-width));
   min-width: 0;
 }
 
@@ -198,12 +200,6 @@ h1 {
 @media (max-width: 699px) {
   .ranking-list {
     grid-template-columns: 1fr;
-  }
-
-  .ranked-joke {
-    box-sizing: border-box;
-    width: min(100%, var(--post-card-max-width));
-    justify-self: center;
   }
 }
 

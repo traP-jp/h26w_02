@@ -287,7 +287,7 @@ export interface paths {
     }
     /**
      * お題を検索
-     * @description 指定した条件はすべて満たす必要がある。投稿時刻の降順。同時刻なら ID の降順。0 件の場合は 200 で空の items を返す。
+     * @description 指定した条件はすべて満たす必要がある。0 件の場合は 200 で空の items を返す。
      */
     get: operations['searchPrompts']
     put?: never
@@ -548,8 +548,12 @@ export interface components {
   parameters: {
     /** @description boQete のお題 ID。UUID の形式が不正な場合は HTTP 400、有効な UUID に対応するお題が存在しない場合は HTTP 404。 */
     PromptId: string
-    /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+    /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
     From: string
+    /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+    To: string
+    /** @description 並び替えの向き。投稿時刻順で同時刻の場合は ID も同じ向きで並べる。件数順の同数は投稿時刻、ID の降順。 */
+    SearchOrder: 'asc' | 'desc'
     /** @description 本文の部分一致。省略時は本文で絞り込まない。 */
     SearchQuery: string
     /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
@@ -801,7 +805,7 @@ export interface operations {
   listPrompts: {
     parameters: {
       query?: {
-        /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
         from?: components['parameters']['From']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
@@ -923,7 +927,7 @@ export interface operations {
   listPromptJokes: {
     parameters: {
       query?: {
-        /** @description 指定日時以降の投稿を返す。省略時は日時で絞り込まない。 */
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
         from?: components['parameters']['From']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
@@ -1056,8 +1060,16 @@ export interface operations {
         q?: components['parameters']['SearchQuery']
         /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
         authorId?: components['parameters']['AuthorId']
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
+        from?: components['parameters']['From']
+        /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+        to?: components['parameters']['To']
         /** @description true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。 */
         anonymous?: boolean
+        /** @description createdAt は投稿時刻順。jokeCount はお題に付いたボケの総数順で、同数なら新着順。 */
+        sort?: 'createdAt' | 'jokeCount'
+        /** @description 並び替えの向き。投稿時刻順で同時刻の場合は ID も同じ向きで並べる。件数順の同数は投稿時刻、ID の降順。 */
+        order?: components['parameters']['SearchOrder']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
         /** @description 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。 */
@@ -1089,14 +1101,20 @@ export interface operations {
         q?: components['parameters']['SearchQuery']
         /** @description 指定した traQ ユーザー ID の投稿に絞る。指定時は匿名投稿を除外する。省略時は投稿者で絞り込まない。 */
         authorId?: components['parameters']['AuthorId']
+        /** @description 指定日時以降の投稿を返す。省略時は下限なし。 */
+        from?: components['parameters']['From']
+        /** @description 指定日時より前の投稿を返す。省略時は上限なし。from と併用する場合は from より後の日時を指定する。 */
+        to?: components['parameters']['To']
         /** @description 指定した boQete のお題 ID に対するボケに絞る。省略時はお題で絞り込まない。存在しないお題 ID の場合は結果 0 件を返す。 */
         promptId?: string
         /** @description この個数以上の :w: が付いたボケに絞る */
         minWStampCount?: number
         /** @description この個数以上のスタンプが付いたボケに絞る */
         minTotalStampCount?: number
-        /** @description newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。 */
+        /** @description newest は投稿時刻順。スタンプ数順は対象のスタンプ数で並べ、同数なら新着順。 */
         sort?: 'newest' | 'wStampCount' | 'totalStampCount'
+        /** @description 並び替えの向き。投稿時刻順で同時刻の場合は ID も同じ向きで並べる。件数順の同数は投稿時刻、ID の降順。 */
+        order?: components['parameters']['SearchOrder']
         /** @description 1 ページあたりの最大件数 */
         limit?: components['parameters']['Limit']
         /** @description 前ページの nextCursor をそのまま指定する。取得条件と並び順は前ページと同じものを使う。 カーソルは前ページの末尾の位置を表し、新着順では投稿時刻と ID、 スタンプ数順では対象のスタンプ数、投稿時刻、ID を使う。 */
