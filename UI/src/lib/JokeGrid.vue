@@ -28,7 +28,6 @@ withDefaults(
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  container-type: inline-size;
   gap: 12px;
   min-width: 0;
 }
@@ -41,16 +40,6 @@ withDefaults(
   .aligned-card {
     grid-row: span 3;
     grid-template-rows: subgrid;
-  }
-
-  @container (width >= 984px) {
-    .aligned-card:nth-child(3n + 1):nth-last-child(2) {
-      translate: calc((100cqi + 12px) / 12);
-    }
-
-    .aligned-card:nth-child(3n + 2):last-child {
-      translate: calc((100cqi + 12px) / 4);
-    }
   }
 }
 </style>
