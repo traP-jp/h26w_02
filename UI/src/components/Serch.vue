@@ -10,7 +10,7 @@ import {
 import { NButton, NCard, NInput, NInputGroup } from 'naive-ui'
 
 import { useSearch } from '../composables/useSearch'
-import JokeCard from '../lib/JokeCard.vue'
+import JokeGrid from '../lib/JokeGrid.vue'
 import OdaiCard from '../lib/OdaiCard.vue'
 import type { SearchJokesSort } from '../types/statistics'
 
@@ -41,6 +41,13 @@ const {
   startSearch,
   loadPage
 } = useSearch()
+
+const jokes = computed(() =>
+  results.value.flatMap(item => (item.type === 'joke' ? [item.joke] : []))
+)
+const prompts = computed(() =>
+  results.value.flatMap(item => (item.type === 'prompt' ? [item.prompt] : []))
+)
 
 const hasFilters = computed(
   () =>
@@ -264,29 +271,27 @@ function revealInvalidField(event: Event) {
               >
             </div>
           </div>
-          <div class="search-results">
-            <template
-              v-for="item in results"
-              :key="
-                item.type === 'prompt'
-                  ? `prompt-${item.prompt.id}`
-                  : `joke-${item.joke.id}`
-              "
+          <div
+            class="search-results"
+            :class="{ 'joke-results': tab === 'jokes' }"
+          >
+            <JokeGrid v-if="jokes.length" :jokes="jokes" />
+            <OdaiCard
+              v-for="prompt in prompts"
+              :key="prompt.id"
+              :prompt="prompt"
             >
-              <JokeCard v-if="item.type === 'joke'" :post="item.joke" />
-              <OdaiCard v-else :prompt="item.prompt">
-                <template #action>
-                  <RouterLink
-                    :to="{
-                      name: 'prompt-jokes',
-                      params: { promptId: item.prompt.id }
-                    }"
-                  >
-                    このお題のボケを見る →
-                  </RouterLink>
-                </template>
-              </OdaiCard>
-            </template>
+              <template #action>
+                <RouterLink
+                  :to="{
+                    name: 'prompt-jokes',
+                    params: { promptId: prompt.id }
+                  }"
+                >
+                  このお題のボケを見る →
+                </RouterLink>
+              </template>
+            </OdaiCard>
             <p v-if="loading" role="status">検索中...</p>
             <div v-else-if="error" role="alert">
               <p>{{ error }}</p>
@@ -508,6 +513,11 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.joke-results {
+  max-width: calc(var(--posts-layout-max-width) - 48px);
+  margin-inline: auto;
 }
 
 @media (max-width: 399px) {
