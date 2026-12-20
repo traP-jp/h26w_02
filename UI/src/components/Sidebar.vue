@@ -80,7 +80,7 @@ const menus = [
   .sidebar {
     position: static;
     height: auto;
-    padding: 8px 16px;
+    padding: 0;
     overflow-y: visible;
   }
 
@@ -92,6 +92,7 @@ const menus = [
     display: flex;
     gap: 4px;
     margin: 0;
+    padding: 16px;
     overflow-x: auto;
   }
 
