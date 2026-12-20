@@ -2,7 +2,6 @@ import type { jokeResponse } from '../types/joke'
 import type { promptResponse } from '../types/prompt'
 import type {
   PaginationParams,
-  PostSearchParams,
   RankingParams,
   SearchJokesParams,
   SearchParams,
@@ -20,9 +19,9 @@ function setPaginationParams(params: URLSearchParams, query: PaginationParams) {
   }
 }
 
-function postSearchParams(query: PostSearchParams) {
+function postSearchParams(query: SearchPromptsParams | SearchJokesParams) {
   const params = new URLSearchParams()
-  for (const key of ['q', 'authorId', 'from', 'to'] as const) {
+  for (const key of ['q', 'authorId', 'from', 'to', 'sort', 'order'] as const) {
     const value = query[key]
     if (value) params.set(key, value)
   }
@@ -71,9 +70,6 @@ export async function searchJokes(
   }
   if (query.minTotalStampCount !== undefined) {
     params.set('minTotalStampCount', String(query.minTotalStampCount))
-  }
-  if (query.sort !== undefined) {
-    params.set('sort', query.sort)
   }
   setPaginationParams(params, query)
 

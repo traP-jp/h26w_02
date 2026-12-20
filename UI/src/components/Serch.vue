@@ -12,7 +12,11 @@ import { NButton, NCard, NInput, NInputGroup } from 'naive-ui'
 import { useSearch } from '../composables/useSearch'
 import JokeGrid from '../lib/JokeGrid.vue'
 import OdaiCard from '../lib/OdaiCard.vue'
-import type { SearchJokesSort } from '../types/statistics'
+import type {
+  SearchJokesSort,
+  SearchOrder,
+  SearchPromptsSort
+} from '../types/statistics'
 
 const tabs = [
   { label: 'お題', value: 'prompts' },
@@ -29,7 +33,12 @@ const to = ref('')
 const promptId = ref('')
 const minW = ref<number | ''>('')
 const minTotal = ref<number | ''>('')
-const sort = ref<SearchJokesSort>('newest')
+const promptSort = ref<SearchPromptsSort>('createdAt')
+const jokeSort = ref<SearchJokesSort>('newest')
+const order = ref<SearchOrder>('desc')
+const orderLabel = computed(() =>
+  order.value === 'asc' ? '昇順（降順に切り替え）' : '降順（昇順に切り替え）'
+)
 const form = ref<HTMLFormElement>()
 const filtersOpen = ref(false)
 const {
@@ -55,10 +64,7 @@ const hasFilters = computed(
     !!from.value ||
     !!to.value ||
     (tab.value === 'jokes' &&
-      (!!promptId.value ||
-        minW.value !== '' ||
-        minTotal.value !== '' ||
-        sort.value !== 'newest'))
+      (!!promptId.value || minW.value !== '' || minTotal.value !== ''))
 )
 
 function resetFilters() {
@@ -68,7 +74,6 @@ function resetFilters() {
   promptId.value = ''
   minW.value = ''
   minTotal.value = ''
-  sort.value = 'newest'
 }
 
 function handleSearch() {
@@ -77,13 +82,18 @@ function handleSearch() {
   const params = {
     q: keyword.value.trim(),
     authorId,
+    order: order.value,
     from: from.value ? new Date(from.value).toISOString() : undefined,
     to: to.value
       ? new Date(new Date(to.value).getTime() + 60_000).toISOString()
       : undefined
   }
   if (tab.value === 'prompts') {
-    startSearch({ target: 'prompts', params, authorName })
+    startSearch({
+      target: 'prompts',
+      params: { ...params, sort: promptSort.value },
+      authorName
+    })
   } else {
     startSearch({
       target: 'jokes',
@@ -93,10 +103,31 @@ function handleSearch() {
         promptId: promptId.value,
         minWStampCount: minW.value === '' ? undefined : minW.value,
         minTotalStampCount: minTotal.value === '' ? undefined : minTotal.value,
-        sort: sort.value
+        sort: jokeSort.value
       }
     })
   }
+}
+
+function applySort() {
+  const query = submitted.value
+  if (!query || query.target !== tab.value) return
+  if (query.target === 'prompts') {
+    startSearch({
+      ...query,
+      params: { ...query.params, sort: promptSort.value, order: order.value }
+    })
+  } else {
+    startSearch({
+      ...query,
+      params: { ...query.params, sort: jokeSort.value, order: order.value }
+    })
+  }
+}
+
+function toggleOrder() {
+  order.value = order.value === 'asc' ? 'desc' : 'asc'
+  applySort()
 }
 
 watch(
@@ -166,6 +197,37 @@ function revealInvalidField(event: Event) {
             詳細条件
           </button>
         </div>
+        <div class="sort-controls" role="group" aria-label="並び順">
+          <span class="sort-picker">
+            <select
+              v-if="tab === 'prompts'"
+              v-model="promptSort"
+              aria-label="並び替えの基準"
+              @change="applySort"
+            >
+              <option value="createdAt">投稿順</option>
+              <option value="jokeCount">ボケ数</option>
+            </select>
+            <select
+              v-else
+              v-model="jokeSort"
+              aria-label="並び替えの基準"
+              @change="applySort"
+            >
+              <option value="newest">投稿順</option>
+              <option value="totalStampCount">スタンプ数</option>
+              <option value="wStampCount">:w: の数</option>
+            </select>
+          </span>
+          <button
+            type="button"
+            :aria-label="orderLabel"
+            :title="orderLabel"
+            @click="toggleOrder"
+          >
+            {{ order === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
         <BasiqTabsContent
           v-for="panel in tabs"
           :key="panel.value"
@@ -174,14 +236,6 @@ function revealInvalidField(event: Event) {
           <div v-show="filtersOpen" id="search-filters" class="filters">
             <div class="filter-fields">
               <template v-if="tab === 'jokes'">
-                <label
-                  >並び順
-                  <select v-model="sort">
-                    <option value="newest">新着順</option>
-                    <option value="wStampCount">:w: が多い順</option>
-                    <option value="totalStampCount">スタンプ数が多い順</option>
-                  </select>
-                </label>
                 <label
                   >:w: の数（個以上）
                   <input
@@ -359,6 +413,13 @@ function revealInvalidField(event: Event) {
   );
 }
 
+.sort-controls {
+  display: flex;
+  align-self: flex-end;
+  gap: 4px;
+  margin-block: 8px;
+}
+
 .search-toolbar {
   display: flex;
   align-items: center;
@@ -382,7 +443,8 @@ function revealInvalidField(event: Event) {
   border-radius: 8px;
 }
 
-.filter-toggle {
+.filter-toggle,
+.sort-controls :is(select, button) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -399,18 +461,37 @@ function revealInvalidField(event: Event) {
 }
 
 .filter-toggle:hover,
-.filter-toggle[aria-expanded='true'] {
+.filter-toggle[aria-expanded='true'],
+.sort-controls :is(select, button):hover {
   color: var(--basiq-color-content-default);
   background: var(--basiq-color-surface-muted);
 }
 
-.filter-toggle::after {
+.sort-picker {
+  position: relative;
+  color: var(--basiq-color-content-subtle);
+}
+
+.sort-picker select {
+  appearance: none;
+  padding-inline: 12px 30px;
+}
+
+.filter-toggle::after,
+.sort-picker::after {
   content: '';
   width: 6px;
   height: 6px;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg);
+}
+
+.sort-picker::after {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: calc(50% - 3px);
+  pointer-events: none;
 }
 
 .filter-toggle[aria-expanded='true']::after {

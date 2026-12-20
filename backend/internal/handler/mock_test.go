@@ -246,6 +246,10 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 	if len(prompts.Items) != 1 || prompts.Items[0].Id.String() != karaokePromptID {
 		t.Fatalf("unexpected prompt matches: %+v", prompts)
 	}
+	byJokeCount := mockGet[api.PromptPage](t, e, "/api/search/prompts?sort=jokeCount&order=asc&limit=1")
+	if len(byJokeCount.Items) != 1 || byJokeCount.Items[0].Message.CreatedAt.Minute() != 4 {
+		t.Fatalf("expected the prompt with no jokes on the first page: %+v", byJokeCount)
+	}
 	const path = "/api/search/jokes"
 	query := "?promptId=" + karaokePromptID + "&minWStampCount=6&minTotalStampCount=17"
 	byW := mockGet[api.JokePage](t, e, path+query+"&sort=wStampCount")
@@ -253,6 +257,10 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 	if len(byW.Items) != 3 || byW.Items[0].WStampCount != 24 || byW.Items[1].TotalStampCount != 17 ||
 		len(byTotal.Items) != 3 || byTotal.Items[0].TotalStampCount != 45 {
 		t.Fatalf("unexpected filtered joke matches: w=%+v total=%+v", byW, byTotal)
+	}
+	byTotalAscending := mockGet[api.JokePage](t, e, path+query+"&sort=totalStampCount&order=asc&limit=1")
+	if len(byTotalAscending.Items) != 1 || byTotalAscending.Items[0].TotalStampCount != 17 {
+		t.Fatalf("expected the fewest matching stamps first: %+v", byTotalAscending)
 	}
 	wantAuthor := mockGet[api.JokePage](t, e, path+query+"&q=KARAOKE&authorId="+soraAuthorID)
 	if len(wantAuthor.Items) != 1 || wantAuthor.Items[0].Id != byTotal.Items[0].Id {

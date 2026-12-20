@@ -424,7 +424,7 @@ paths:
       - Explore
       operationId: searchPrompts
       summary: お題を検索
-      description: 指定した条件はすべて満たす必要がある。投稿時刻の降順。同時刻なら ID の降順。0 件の場合は 200 で空の items を返す。
+      description: 指定した条件はすべて満たす必要がある。0 件の場合は 200 で空の items を返す。
       parameters:
         -
           $ref: "#/components/parameters/SearchQuery"
@@ -439,6 +439,15 @@ paths:
           description: true は匿名のお題、false は記名のお題に絞る。省略時は両方を対象とする。
           schema:
             type: boolean
+        - name: sort
+          in: query
+          description: createdAt は投稿時刻順。jokeCount はお題に付いたボケの総数順で、同数なら新着順。
+          schema:
+            type: string
+            enum: [createdAt, jokeCount]
+            default: createdAt
+        -
+          $ref: "#/components/parameters/SearchOrder"
         -
           $ref: "#/components/parameters/Limit"
         -
@@ -496,7 +505,7 @@ paths:
         -
           name: sort
           in: query
-          description: newest は投稿時刻の降順。スタンプ数順は対象のスタンプ数の降順で、同数なら投稿時刻の降順。投稿時刻が同じ場合は ID の降順。
+          description: newest は投稿時刻順。スタンプ数順は対象のスタンプ数で並べ、同数なら新着順。
           schema:
             type: string
             enum:
@@ -504,6 +513,8 @@ paths:
               - wStampCount
               - totalStampCount
             default: newest
+        -
+          $ref: "#/components/parameters/SearchOrder"
         -
           $ref: "#/components/parameters/Limit"
         -
@@ -580,6 +591,15 @@ components:
       schema:
         type: string
         format: date-time
+
+    SearchOrder:
+      name: order
+      in: query
+      description: 並び替えの向き。投稿時刻順で同時刻の場合は ID も同じ向きで並べる。件数順の同数は投稿時刻、ID の降順。
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
 
     SearchQuery:
       name: q
