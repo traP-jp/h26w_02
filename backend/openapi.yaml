@@ -33,6 +33,36 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /stamps/{name}/image:
+    get:
+      operationId: getStampImage
+      summary: 本文中の traQ スタンプを名前で画像に解決
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-zA-Z0-9_+-]{1,32}$' }
+      responses:
+        "200":
+          description: スタンプ画像
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+            image/svg+xml:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "404":
+          description: スタンプが見つからない
+        "502":
+          description: traQ から画像を取得できない
+        "503":
+          description: BOT が未設定
+
   /stamps/session:
     get:
       operationId: getStampSession

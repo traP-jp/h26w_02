@@ -64,28 +64,17 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	if err != nil {
 		return nil, err
 	}
-	stamps, _, err := bot.API().StampAPI.GetStamps(ctx).Execute()
-	if err != nil {
-		return nil, err
-	}
-	var wStampID string
-	for _, s := range stamps {
-		if s.Name == "w" {
-			wStampID = s.Id
-			break
-		}
-	}
-	if id, err := uuid.Parse(wStampID); err != nil || id == uuid.Nil {
-		return nil, errors.New("could not find :w: stamp")
-	}
-
 	instance := Bot{
 		Ws:              bot,
 		UserID:          userID,
 		token:           token,
 		originalChannel: channelID,
-		wStampID:        wStampID,
 	}
+	w, err := instance.stampID(ctx, "w")
+	if err != nil {
+		return nil, fmt.Errorf("resolve :w: stamp: %w", err)
+	}
+	instance.wStampID = w.String()
 
 	return &instance, nil
 

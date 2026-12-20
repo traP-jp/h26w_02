@@ -10,4 +10,5 @@ type Bot struct {
 	token           string
 	originalChannel string
 	wStampID        string
+	stamps          stampCatalog
 }
