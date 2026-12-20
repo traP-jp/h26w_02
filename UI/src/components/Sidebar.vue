@@ -45,14 +45,16 @@ const menus = [
 
 .brand {
   display: block;
-  width: calc(100% - 16px);
-  margin-inline: auto;
+  width: 60%;
 }
 
 .brand img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  object-position: 50% 44%;
   background: #fff;
   border-radius: 8px;
 }
@@ -106,6 +108,11 @@ const menus = [
   .brand {
     flex: none;
     width: 112px;
+  }
+
+  .brand img {
+    aspect-ratio: auto;
+    object-fit: fill;
   }
 
   .sidebar ul {
