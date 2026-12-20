@@ -10,22 +10,35 @@ import {
 import { NButton, NCard, NInput, NInputGroup } from 'naive-ui'
 
 import { useSearch } from '../composables/useSearch'
-import JokeCard from '../lib/JokeCard.vue'
+import JokeGrid from '../lib/JokeGrid.vue'
 import OdaiCard from '../lib/OdaiCard.vue'
-import type { SearchJokesSort } from '../types/statistics'
+import type {
+  SearchJokesSort,
+  SearchOrder,
+  SearchPromptsSort
+} from '../types/statistics'
 
 const tabs = [
   { label: 'お題', value: 'prompts' },
   { label: 'ボケ', value: 'jokes' }
 ]
 const uuidPattern = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'
+const uuid = new RegExp(`^${uuidPattern}$`)
+const authorPattern = String.raw`(?:${uuidPattern}|@?(?:[a-zA-Z0-9_\-]{1,32}|Webhook#[a-zA-Z0-9_\-]{22}))`
 const tab = ref('prompts')
 const keyword = ref('')
-const authorId = ref('')
+const author = ref('')
+const from = ref('')
+const to = ref('')
 const promptId = ref('')
 const minW = ref<number | ''>('')
 const minTotal = ref<number | ''>('')
-const sort = ref<SearchJokesSort>('newest')
+const promptSort = ref<SearchPromptsSort>('createdAt')
+const jokeSort = ref<SearchJokesSort>('newest')
+const order = ref<SearchOrder>('desc')
+const orderLabel = computed(() =>
+  order.value === 'asc' ? '昇順（降順に切り替え）' : '降順（昇順に切り替え）'
+)
 const form = ref<HTMLFormElement>()
 const filtersOpen = ref(false)
 const {
@@ -38,40 +51,83 @@ const {
   loadPage
 } = useSearch()
 
+const jokes = computed(() =>
+  results.value.flatMap(item => (item.type === 'joke' ? [item.joke] : []))
+)
+const prompts = computed(() =>
+  results.value.flatMap(item => (item.type === 'prompt' ? [item.prompt] : []))
+)
+
 const hasFilters = computed(
   () =>
-    !!authorId.value ||
+    !!author.value ||
+    !!from.value ||
+    !!to.value ||
     (tab.value === 'jokes' &&
-      (!!promptId.value ||
-        minW.value !== '' ||
-        minTotal.value !== '' ||
-        sort.value !== 'newest'))
+      (!!promptId.value || minW.value !== '' || minTotal.value !== ''))
 )
 
 function resetFilters() {
-  authorId.value = ''
+  author.value = ''
+  from.value = ''
+  to.value = ''
   promptId.value = ''
   minW.value = ''
   minTotal.value = ''
-  sort.value = 'newest'
 }
 
 function handleSearch() {
-  const params = { q: keyword.value.trim(), authorId: authorId.value }
+  const authorId = uuid.test(author.value) ? author.value : undefined
+  const authorName = authorId ? undefined : author.value.replace(/^@/, '')
+  const params = {
+    q: keyword.value.trim(),
+    authorId,
+    order: order.value,
+    from: from.value ? new Date(from.value).toISOString() : undefined,
+    to: to.value
+      ? new Date(new Date(to.value).getTime() + 60_000).toISOString()
+      : undefined
+  }
   if (tab.value === 'prompts') {
-    startSearch({ target: 'prompts', params })
+    startSearch({
+      target: 'prompts',
+      params: { ...params, sort: promptSort.value },
+      authorName
+    })
   } else {
     startSearch({
       target: 'jokes',
+      authorName,
       params: {
         ...params,
         promptId: promptId.value,
         minWStampCount: minW.value === '' ? undefined : minW.value,
         minTotalStampCount: minTotal.value === '' ? undefined : minTotal.value,
-        sort: sort.value
+        sort: jokeSort.value
       }
     })
   }
+}
+
+function applySort() {
+  const query = submitted.value
+  if (!query || query.target !== tab.value) return
+  if (query.target === 'prompts') {
+    startSearch({
+      ...query,
+      params: { ...query.params, sort: promptSort.value, order: order.value }
+    })
+  } else {
+    startSearch({
+      ...query,
+      params: { ...query.params, sort: jokeSort.value, order: order.value }
+    })
+  }
+}
+
+function toggleOrder() {
+  order.value = order.value === 'asc' ? 'desc' : 'asc'
+  applySort()
 }
 
 watch(
@@ -141,6 +197,37 @@ function revealInvalidField(event: Event) {
             詳細条件
           </button>
         </div>
+        <div class="sort-controls" role="group" aria-label="並び順">
+          <span class="sort-picker">
+            <select
+              v-if="tab === 'prompts'"
+              v-model="promptSort"
+              aria-label="並び替えの基準"
+              @change="applySort"
+            >
+              <option value="createdAt">投稿順</option>
+              <option value="jokeCount">ボケ数</option>
+            </select>
+            <select
+              v-else
+              v-model="jokeSort"
+              aria-label="並び替えの基準"
+              @change="applySort"
+            >
+              <option value="newest">投稿順</option>
+              <option value="totalStampCount">スタンプ数</option>
+              <option value="wStampCount">:w: の数</option>
+            </select>
+          </span>
+          <button
+            type="button"
+            :aria-label="orderLabel"
+            :title="orderLabel"
+            @click="toggleOrder"
+          >
+            {{ order === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
         <BasiqTabsContent
           v-for="panel in tabs"
           :key="panel.value"
@@ -149,14 +236,6 @@ function revealInvalidField(event: Event) {
           <div v-show="filtersOpen" id="search-filters" class="filters">
             <div class="filter-fields">
               <template v-if="tab === 'jokes'">
-                <label
-                  >並び順
-                  <select v-model="sort">
-                    <option value="newest">新着順</option>
-                    <option value="wStampCount">:w: が多い順</option>
-                    <option value="totalStampCount">スタンプ数が多い順</option>
-                  </select>
-                </label>
                 <label
                   >:w: の数（個以上）
                   <input
@@ -181,10 +260,10 @@ function revealInvalidField(event: Event) {
               <label class="id-field"
                 >投稿者
                 <input
-                  v-model.trim="authorId"
-                  :pattern="uuidPattern"
-                  title="traQ ユーザーの UUID を入力してください"
-                  placeholder="traQ ユーザーの UUID"
+                  v-model.trim="author"
+                  :pattern="authorPattern"
+                  title="traQ ユーザー名（@ 付きでも可）または UUID を入力してください"
+                  placeholder="traQ ユーザー名または UUID"
                 />
               </label>
               <label v-if="tab === 'jokes'" class="id-field"
@@ -196,6 +275,43 @@ function revealInvalidField(event: Event) {
                   placeholder="お題の UUID"
                 />
               </label>
+              <fieldset class="date-filter">
+                <legend>投稿日時</legend>
+                <div class="date-range">
+                  <div>
+                    <input
+                      v-model="from"
+                      type="datetime-local"
+                      aria-label="開始日時"
+                    />
+                    <NButton
+                      v-if="from"
+                      text
+                      attr-type="button"
+                      aria-label="開始日時をクリア"
+                      @click="from = ''"
+                      >クリア</NButton
+                    >
+                  </div>
+                  <span aria-hidden="true">〜</span>
+                  <div>
+                    <input
+                      v-model="to"
+                      type="datetime-local"
+                      aria-label="終了日時"
+                      :min="from || undefined"
+                    />
+                    <NButton
+                      v-if="to"
+                      text
+                      attr-type="button"
+                      aria-label="終了日時をクリア"
+                      @click="to = ''"
+                      >クリア</NButton
+                    >
+                  </div>
+                </div>
+              </fieldset>
             </div>
             <div class="filter-actions">
               <NButton
@@ -209,29 +325,27 @@ function revealInvalidField(event: Event) {
               >
             </div>
           </div>
-          <div class="search-results">
-            <template
-              v-for="item in results"
-              :key="
-                item.type === 'prompt'
-                  ? `prompt-${item.prompt.id}`
-                  : `joke-${item.joke.id}`
-              "
+          <div
+            class="search-results"
+            :class="{ 'joke-results': tab === 'jokes' }"
+          >
+            <JokeGrid v-if="jokes.length" :jokes="jokes" />
+            <OdaiCard
+              v-for="prompt in prompts"
+              :key="prompt.id"
+              :prompt="prompt"
             >
-              <JokeCard v-if="item.type === 'joke'" :post="item.joke" />
-              <OdaiCard v-else :prompt="item.prompt">
-                <template #action>
-                  <RouterLink
-                    :to="{
-                      name: 'prompt-jokes',
-                      params: { promptId: item.prompt.id }
-                    }"
-                  >
-                    このお題のボケを見る →
-                  </RouterLink>
-                </template>
-              </OdaiCard>
-            </template>
+              <template #action>
+                <RouterLink
+                  :to="{
+                    name: 'prompt-jokes',
+                    params: { promptId: prompt.id }
+                  }"
+                >
+                  このお題のボケを見る →
+                </RouterLink>
+              </template>
+            </OdaiCard>
             <p v-if="loading" role="status">検索中...</p>
             <div v-else-if="error" role="alert">
               <p>{{ error }}</p>
@@ -299,6 +413,13 @@ function revealInvalidField(event: Event) {
   );
 }
 
+.sort-controls {
+  display: flex;
+  align-self: flex-end;
+  gap: 4px;
+  margin-block: 8px;
+}
+
 .search-toolbar {
   display: flex;
   align-items: center;
@@ -322,7 +443,8 @@ function revealInvalidField(event: Event) {
   border-radius: 8px;
 }
 
-.filter-toggle {
+.filter-toggle,
+.sort-controls :is(select, button) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -339,18 +461,37 @@ function revealInvalidField(event: Event) {
 }
 
 .filter-toggle:hover,
-.filter-toggle[aria-expanded='true'] {
+.filter-toggle[aria-expanded='true'],
+.sort-controls :is(select, button):hover {
   color: var(--basiq-color-content-default);
   background: var(--basiq-color-surface-muted);
 }
 
-.filter-toggle::after {
+.sort-picker {
+  position: relative;
+  color: var(--basiq-color-content-subtle);
+}
+
+.sort-picker select {
+  appearance: none;
+  padding-inline: 12px 30px;
+}
+
+.filter-toggle::after,
+.sort-picker::after {
   content: '';
   width: 6px;
   height: 6px;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg);
+}
+
+.sort-picker::after {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: calc(50% - 3px);
+  pointer-events: none;
 }
 
 .filter-toggle[aria-expanded='true']::after {
@@ -398,6 +539,49 @@ select {
   border-radius: 5px;
 }
 
+.date-filter {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.date-filter legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.date-range input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.date-range span {
+  padding-block: 6px;
+}
+
+@container (width < 360px) {
+  .date-range {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .date-range span {
+    justify-self: center;
+    padding: 0;
+  }
+}
+
 .filter-actions {
   display: flex;
   flex-wrap: wrap;
@@ -410,6 +594,11 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.joke-results {
+  max-width: calc(var(--posts-layout-max-width) - 48px);
+  margin-inline: auto;
 }
 
 @media (max-width: 399px) {

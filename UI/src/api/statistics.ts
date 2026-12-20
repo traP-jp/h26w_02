@@ -19,6 +19,15 @@ function setPaginationParams(params: URLSearchParams, query: PaginationParams) {
   }
 }
 
+function postSearchParams(query: SearchPromptsParams | SearchJokesParams) {
+  const params = new URLSearchParams()
+  for (const key of ['q', 'authorId', 'from', 'to', 'sort', 'order'] as const) {
+    const value = query[key]
+    if (value) params.set(key, value)
+  }
+  return params
+}
+
 function withQuery(path: string, params: URLSearchParams): string {
   const queryString = params.toString()
   return queryString ? `${path}?${queryString}` : path
@@ -39,14 +48,7 @@ export async function searchPrompts(
   query: SearchPromptsParams = {},
   options?: { signal?: AbortSignal }
 ): Promise<promptResponse> {
-  const params = new URLSearchParams()
-
-  if (query.q !== undefined && query.q !== '') {
-    params.set('q', query.q)
-  }
-  if (query.authorId !== undefined && query.authorId !== '') {
-    params.set('authorId', query.authorId)
-  }
+  const params = postSearchParams(query)
   if (query.anonymous !== undefined) {
     params.set('anonymous', String(query.anonymous))
   }
@@ -59,14 +61,7 @@ export async function searchJokes(
   query: SearchJokesParams = {},
   options?: { signal?: AbortSignal }
 ): Promise<jokeResponse> {
-  const params = new URLSearchParams()
-
-  if (query.q !== undefined && query.q !== '') {
-    params.set('q', query.q)
-  }
-  if (query.authorId !== undefined && query.authorId !== '') {
-    params.set('authorId', query.authorId)
-  }
+  const params = postSearchParams(query)
   if (query.promptId !== undefined && query.promptId !== '') {
     params.set('promptId', query.promptId)
   }
@@ -75,9 +70,6 @@ export async function searchJokes(
   }
   if (query.minTotalStampCount !== undefined) {
     params.set('minTotalStampCount', String(query.minTotalStampCount))
-  }
-  if (query.sort !== undefined) {
-    params.set('sort', query.sort)
   }
   setPaginationParams(params, query)
 

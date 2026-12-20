@@ -1,4 +1,5 @@
 import type { joke } from './joke'
+import type { components, operations } from './openapi'
 import type { prompt } from './prompt'
 
 export type PaginationParams = {
@@ -19,17 +20,28 @@ export type SearchResponse = {
   nextCursor: string | null
 }
 
-export type SearchPromptsParams = PaginationParams & {
+export type SearchOrder = components['parameters']['SearchOrder']
+export type SearchPromptsSort = NonNullable<
+  operations['searchPrompts']['parameters']['query']
+>['sort']
+export type SearchJokesSort = NonNullable<
+  operations['searchJokes']['parameters']['query']
+>['sort']
+
+export type PostSearchParams = PaginationParams & {
   q?: string
   authorId?: string
-  anonymous?: boolean
+  from?: string
+  to?: string
+  order?: SearchOrder
 }
 
-export type SearchJokesSort = 'newest' | 'wStampCount' | 'totalStampCount'
+export type SearchPromptsParams = PostSearchParams & {
+  anonymous?: boolean
+  sort?: SearchPromptsSort
+}
 
-export type SearchJokesParams = PaginationParams & {
-  q?: string
-  authorId?: string
+export type SearchJokesParams = PostSearchParams & {
   promptId?: string
   minWStampCount?: number
   minTotalStampCount?: number

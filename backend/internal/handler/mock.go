@@ -151,7 +151,7 @@ func (h *MockHandler) ListPrompts(ctx *echo.Context, params api.ListPromptsParam
 	items := h.matchingPrompts(func(p api.Prompt) bool {
 		return params.From == nil || !p.Message.CreatedAt.Before(*params.From)
 	})
-	return writePromptPage(ctx, items, params.Limit, params.Cursor)
+	return writePromptPage(ctx, items, nil, false, params.Limit, params.Cursor)
 }
 
 func (h *MockHandler) CreatePrompt(ctx *echo.Context) error {
@@ -208,7 +208,7 @@ func (h *MockHandler) ListPromptJokes(ctx *echo.Context, promptId api.PromptId, 
 	items := h.matchingJokes(func(j api.Joke) bool {
 		return j.Prompt.Id == promptId && (params.From == nil || !j.Message.CreatedAt.Before(*params.From))
 	})
-	return writeJokePage(ctx, items, api.Newest, params.Limit, params.Cursor)
+	return writeJokePage(ctx, items, api.Newest, false, params.Limit, params.Cursor)
 }
 
 func (h *MockHandler) CreateJoke(ctx *echo.Context, promptId api.PromptId) error {
@@ -236,7 +236,7 @@ func (h *MockHandler) CreateJoke(ctx *echo.Context, promptId api.PromptId) error
 }
 
 func (h *MockHandler) ListJokes(ctx *echo.Context, params api.ListJokesParams) error {
-	return writeJokePage(ctx, h.matchingJokes(nil), api.Newest, params.Limit, params.Cursor)
+	return writeJokePage(ctx, h.matchingJokes(nil), api.Newest, false, params.Limit, params.Cursor)
 }
 
 func (h *MockHandler) ListRankings(ctx *echo.Context, params api.ListRankingsParams) error {
@@ -251,7 +251,7 @@ func (h *MockHandler) ListRankings(ctx *echo.Context, params api.ListRankingsPar
 	if metric == api.Total {
 		sort = api.TotalStampCount
 	}
-	return writeJokePage(ctx, h.matchingJokes(nil), sort, params.Limit, params.Cursor)
+	return writeJokePage(ctx, h.matchingJokes(nil), sort, false, params.Limit, params.Cursor)
 }
 
 type searchHit struct {
@@ -305,15 +305,37 @@ func (h *MockHandler) SearchPrompts(ctx *echo.Context, params api.SearchPromptsP
 	if params.Q != nil && *params.Q == "" {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("q", "Search query must not be empty."))
 	}
+	if err := validateSearchPeriod(params.From, params.To); err != nil {
+		return ctx.JSON(http.StatusBadRequest, err)
+	}
+	if params.Order != nil && !params.Order.Valid() {
+		return ctx.JSON(http.StatusBadRequest, invalidQuery("order", "Order must be asc or desc."))
+	}
+	var counts map[uuid.UUID]int
+	if params.Sort != nil {
+		if !params.Sort.Valid() {
+			return ctx.JSON(http.StatusBadRequest, invalidQuery("sort", "Sort must be createdAt or jokeCount."))
+		}
+		if *params.Sort == api.JokeCount {
+			counts = h.countJokesByPrompt()
+		}
+	}
 	items := h.matchingPrompts(func(p api.Prompt) bool {
-		return matchesMessage(p.Message, params.Q, params.AuthorId)
+		return matchesMessage(p.Message, params.Q, params.AuthorId, params.From, params.To)
 	})
-	return writePromptPage(ctx, items, params.Limit, params.Cursor)
+	ascending := params.Order != nil && *params.Order == api.SearchPromptsParamsOrderAsc
+	return writePromptPage(ctx, items, counts, ascending, params.Limit, params.Cursor)
 }
 
 func (h *MockHandler) SearchJokes(ctx *echo.Context, params api.SearchJokesParams) error {
 	if params.Q != nil && *params.Q == "" {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("q", "Search query must not be empty."))
+	}
+	if err := validateSearchPeriod(params.From, params.To); err != nil {
+		return ctx.JSON(http.StatusBadRequest, err)
+	}
+	if params.Order != nil && !params.Order.Valid() {
+		return ctx.JSON(http.StatusBadRequest, invalidQuery("order", "Order must be asc or desc."))
 	}
 	if params.MinWStampCount != nil && *params.MinWStampCount < 0 {
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("minWStampCount", "Minimum w stamp count must be non-negative."))
@@ -329,12 +351,13 @@ func (h *MockHandler) SearchJokes(ctx *echo.Context, params api.SearchJokesParam
 		}
 	}
 	items := h.matchingJokes(func(j api.Joke) bool {
-		return matchesMessage(j.Message, params.Q, params.AuthorId) &&
+		return matchesMessage(j.Message, params.Q, params.AuthorId, params.From, params.To) &&
 			(params.PromptId == nil || j.Prompt.Id == *params.PromptId) &&
 			(params.MinWStampCount == nil || j.WStampCount >= *params.MinWStampCount) &&
 			(params.MinTotalStampCount == nil || j.TotalStampCount >= *params.MinTotalStampCount)
 	})
-	return writeJokePage(ctx, items, sort, params.Limit, params.Cursor)
+	ascending := params.Order != nil && *params.Order == api.SearchJokesParamsOrderAsc
+	return writeJokePage(ctx, items, sort, ascending, params.Limit, params.Cursor)
 }
 
 func newMessage(body string, anonymous bool) api.Message {
@@ -381,9 +404,28 @@ func (h *MockHandler) matchingJokes(match func(api.Joke) bool) []api.Joke {
 	return items
 }
 
-func matchesMessage(message api.Message, query *api.SearchQuery, authorID *api.AuthorId) bool {
+func (h *MockHandler) countJokesByPrompt() map[uuid.UUID]int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	counts := make(map[uuid.UUID]int)
+	for _, joke := range h.jokes {
+		counts[joke.Prompt.Id]++
+	}
+	return counts
+}
+
+func validateSearchPeriod(from, to *time.Time) *api.Error {
+	if from != nil && to != nil && !from.Before(*to) {
+		return invalidQuery("to", "End time must be after start time.")
+	}
+	return nil
+}
+
+func matchesMessage(message api.Message, query *api.SearchQuery, authorID *api.AuthorId, from, to *time.Time) bool {
 	return (query == nil || strings.Contains(strings.ToLower(message.Content), strings.ToLower(*query))) &&
-		(authorID == nil || (message.Author != nil && message.Author.Id == *authorID))
+		(authorID == nil || (message.Author != nil && message.Author.Id == *authorID)) &&
+		(from == nil || !message.CreatedAt.Before(*from)) &&
+		(to == nil || message.CreatedAt.Before(*to))
 }
 
 func compareNewest(aTime time.Time, aID uuid.UUID, bTime time.Time, bID uuid.UUID) int {
@@ -393,9 +435,19 @@ func compareNewest(aTime time.Time, aID uuid.UUID, bTime time.Time, bID uuid.UUI
 	return strings.Compare(bID.String(), aID.String())
 }
 
-func writePromptPage(ctx *echo.Context, items []api.Prompt, limit *api.Limit, cursor *api.Cursor) error {
+func reverseIfAscending(order int, ascending bool) int {
+	if ascending {
+		return -order
+	}
+	return order
+}
+
+func writePromptPage(ctx *echo.Context, items []api.Prompt, counts map[uuid.UUID]int, ascending bool, limit *api.Limit, cursor *api.Cursor) error {
 	slices.SortFunc(items, func(a, b api.Prompt) int {
-		return compareNewest(a.Message.CreatedAt, a.Id, b.Message.CreatedAt, b.Id)
+		if order := cmp.Compare(counts[b.Id], counts[a.Id]); order != 0 {
+			return reverseIfAscending(order, ascending)
+		}
+		return reverseIfAscending(compareNewest(a.Message.CreatedAt, a.Id, b.Message.CreatedAt, b.Id), ascending && counts == nil)
 	})
 	items, nextCursor, queryErr := paginate(items, limit, cursor)
 	if queryErr != nil {
@@ -404,7 +456,7 @@ func writePromptPage(ctx *echo.Context, items []api.Prompt, limit *api.Limit, cu
 	return ctx.JSON(http.StatusOK, api.PromptPage{Items: items, NextCursor: nextCursor})
 }
 
-func writeJokePage(ctx *echo.Context, items []api.Joke, sort api.SearchJokesParamsSort, limit *api.Limit, cursor *api.Cursor) error {
+func writeJokePage(ctx *echo.Context, items []api.Joke, sort api.SearchJokesParamsSort, ascending bool, limit *api.Limit, cursor *api.Cursor) error {
 	slices.SortFunc(items, func(a, b api.Joke) int {
 		var order int
 		switch sort {
@@ -414,9 +466,9 @@ func writeJokePage(ctx *echo.Context, items []api.Joke, sort api.SearchJokesPara
 			order = cmp.Compare(b.TotalStampCount, a.TotalStampCount)
 		}
 		if order != 0 {
-			return order
+			return reverseIfAscending(order, ascending)
 		}
-		return compareNewest(a.Message.CreatedAt, a.Id, b.Message.CreatedAt, b.Id)
+		return reverseIfAscending(compareNewest(a.Message.CreatedAt, a.Id, b.Message.CreatedAt, b.Id), ascending && sort == api.Newest)
 	})
 	items, nextCursor, queryErr := paginate(items, limit, cursor)
 	if queryErr != nil {

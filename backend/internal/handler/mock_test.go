@@ -246,6 +246,10 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 	if len(prompts.Items) != 1 || prompts.Items[0].Id.String() != karaokePromptID {
 		t.Fatalf("unexpected prompt matches: %+v", prompts)
 	}
+	byJokeCount := mockGet[api.PromptPage](t, e, "/api/search/prompts?sort=jokeCount&order=asc&limit=1")
+	if len(byJokeCount.Items) != 1 || byJokeCount.Items[0].Message.CreatedAt.Minute() != 4 {
+		t.Fatalf("expected the prompt with no jokes on the first page: %+v", byJokeCount)
+	}
 	const path = "/api/search/jokes"
 	query := "?promptId=" + karaokePromptID + "&minWStampCount=6&minTotalStampCount=17"
 	byW := mockGet[api.JokePage](t, e, path+query+"&sort=wStampCount")
@@ -253,6 +257,10 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 	if len(byW.Items) != 3 || byW.Items[0].WStampCount != 24 || byW.Items[1].TotalStampCount != 17 ||
 		len(byTotal.Items) != 3 || byTotal.Items[0].TotalStampCount != 45 {
 		t.Fatalf("unexpected filtered joke matches: w=%+v total=%+v", byW, byTotal)
+	}
+	byTotalAscending := mockGet[api.JokePage](t, e, path+query+"&sort=totalStampCount&order=asc&limit=1")
+	if len(byTotalAscending.Items) != 1 || byTotalAscending.Items[0].TotalStampCount != 17 {
+		t.Fatalf("expected the fewest matching stamps first: %+v", byTotalAscending)
 	}
 	wantAuthor := mockGet[api.JokePage](t, e, path+query+"&q=KARAOKE&authorId="+soraAuthorID)
 	if len(wantAuthor.Items) != 1 || wantAuthor.Items[0].Id != byTotal.Items[0].Id {
@@ -262,6 +270,38 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 		"sort=bad": "sort", "minWStampCount=-1": "minWStampCount", "minTotalStampCount=-1": "minTotalStampCount",
 	} {
 		mockError(t, e, http.MethodGet, path+"?"+query, "", nil, http.StatusBadRequest, "INVALID_QUERY", field)
+	}
+}
+
+func TestMockSearchPeriod(t *testing.T) {
+	e := newMockEcho()
+	for _, tc := range []struct {
+		target string
+		query  string
+		want   []int
+	}{
+		{"prompts", "from=2026-04-03T09:02:00Z&to=2026-04-03T09:04:00Z", []int{3, 2}},
+		{"prompts", "from=2026-04-03T09:03:00Z", []int{4, 3}},
+		{"prompts", "to=2026-04-03T09:03:00Z", []int{2, 1}},
+		{"jokes", "from=2026-04-03T09:06:00Z&to=2026-04-03T09:08:00Z", []int{7, 6}},
+		{"jokes", "from=2026-04-03T09:11:00Z", []int{12, 11}},
+		{"jokes", "to=2026-04-03T09:07:00Z", []int{6, 5}},
+	} {
+		path := "/api/search/" + tc.target + "?" + tc.query
+		page := mockGet[struct {
+			Items []struct{ Message api.Message }
+		}](t, e, path)
+		var minutes []int
+		for _, item := range page.Items {
+			minutes = append(minutes, item.Message.CreatedAt.UTC().Minute())
+		}
+		if !slices.Equal(minutes, tc.want) {
+			t.Errorf("%s: got minutes %v, want %v", path, minutes, tc.want)
+		}
+	}
+	for _, target := range []string{"prompts", "jokes"} {
+		path := "/api/search/" + target
+		mockError(t, e, http.MethodGet, path+"?from=2026-04-03T09:04:00Z&to=2026-04-03T09:02:00Z", "", nil, http.StatusBadRequest, "INVALID_QUERY", "to")
 	}
 }
 

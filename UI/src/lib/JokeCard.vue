@@ -176,6 +176,7 @@ withDefaults(
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
+  overflow-y: hidden;
 }
 
 .markdown-body {

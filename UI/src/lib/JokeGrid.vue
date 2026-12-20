@@ -26,22 +26,20 @@ withDefaults(
 <style scoped>
 .joke-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: 12px;
   min-width: 0;
 }
 
 @media (min-width: 700px) {
+  .joke-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  }
+
   .aligned-card {
     grid-row: span 3;
     grid-template-rows: subgrid;
-  }
-}
-
-@media (max-width: 699px) {
-  .joke-grid {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
   }
 }
 </style>
