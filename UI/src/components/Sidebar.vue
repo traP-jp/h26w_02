@@ -42,7 +42,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 <template>
   <aside class="sidebar">
-    <div class="logo">(ここにいい感じのロゴを配置)</div>
+    <RouterLink class="brand" to="/" aria-label="boQete ホーム">
+      <img src="/boQete.png" width="52" height="52" alt="" />
+      <span>boQete</span>
+    </RouterLink>
     <ul class="desktop-nav">
       <li v-for="value in menus" :key="value.to" class="sidebar-item">
         <RouterLink :to="value.to">{{ value.label }}</RouterLink>
@@ -111,6 +114,23 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   overflow-y: auto;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  margin-left: 10px;
+  color: #2b2b2b;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 24%;
+}
+
 .sidebar-item {
   list-style: none;
   margin-top: 20px;
@@ -156,12 +176,28 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     position: sticky;
     top: 0;
     z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     height: auto;
-    padding: 0;
+    padding: 8px 16px;
     overflow: visible;
   }
 
-  .logo,
+  .brand {
+    margin-left: 0;
+  }
+
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand span {
+    display: none;
+  }
+
   .desktop-nav {
     display: none;
   }
@@ -171,8 +207,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     z-index: 30;
     display: flex;
     justify-content: flex-end;
-    padding: 8px 16px;
-    background: var(--yellow);
   }
 
   .hm-btn {
