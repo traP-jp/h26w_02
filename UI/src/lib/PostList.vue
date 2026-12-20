@@ -1,10 +1,14 @@
-<script setup lang="ts" generic="T extends { message: message }">
+<script setup lang="ts" generic="T extends PostListItem">
 import { onMounted } from 'vue'
 
 import { BasiqContainer } from 'basiq-ui'
 
-import { usePostList, type PageLoader } from '../composables/usePostList'
-import type { message } from '../types/message'
+import {
+  usePostList,
+  type PageLoader,
+  type PostListItem
+} from '../composables/usePostList'
+import InfiniteScrollTrigger from './InfiniteScrollTrigger.vue'
 
 const props = defineProps<{
   title: string
@@ -42,6 +46,12 @@ onMounted(reload)
           再読み込み
         </button>
       </template>
+      <InfiniteScrollTrigger
+        v-else-if="nextCursor && !history"
+        :key="nextCursor"
+        @visible="loadMore"
+      />
+      <!-- 履歴は絞り込み後に空のページが続くことがあるので手動で進める。 -->
       <template v-else-if="nextCursor">
         <p v-if="!items.length">このページに該当する{{ kind }}はありません。</p>
         <button class="more-button" type="button" @click="loadMore">
