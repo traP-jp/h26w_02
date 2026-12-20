@@ -19,9 +19,11 @@ const tabs = [
   { label: 'ボケ', value: 'jokes' }
 ]
 const uuidPattern = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}'
+const uuid = new RegExp(`^${uuidPattern}$`)
+const authorPattern = String.raw`(?:${uuidPattern}|@?(?:[a-zA-Z0-9_\-]{1,32}|Webhook#[a-zA-Z0-9_\-]{22}))`
 const tab = ref('prompts')
 const keyword = ref('')
-const authorId = ref('')
+const author = ref('')
 const promptId = ref('')
 const minW = ref<number | ''>('')
 const minTotal = ref<number | ''>('')
@@ -40,7 +42,7 @@ const {
 
 const hasFilters = computed(
   () =>
-    !!authorId.value ||
+    !!author.value ||
     (tab.value === 'jokes' &&
       (!!promptId.value ||
         minW.value !== '' ||
@@ -49,7 +51,7 @@ const hasFilters = computed(
 )
 
 function resetFilters() {
-  authorId.value = ''
+  author.value = ''
   promptId.value = ''
   minW.value = ''
   minTotal.value = ''
@@ -57,12 +59,15 @@ function resetFilters() {
 }
 
 function handleSearch() {
-  const params = { q: keyword.value.trim(), authorId: authorId.value }
+  const authorId = uuid.test(author.value) ? author.value : undefined
+  const authorName = authorId ? undefined : author.value.replace(/^@/, '')
+  const params = { q: keyword.value.trim(), authorId }
   if (tab.value === 'prompts') {
-    startSearch({ target: 'prompts', params })
+    startSearch({ target: 'prompts', params, authorName })
   } else {
     startSearch({
       target: 'jokes',
+      authorName,
       params: {
         ...params,
         promptId: promptId.value,
@@ -181,10 +186,10 @@ function revealInvalidField(event: Event) {
               <label class="id-field"
                 >投稿者
                 <input
-                  v-model.trim="authorId"
-                  :pattern="uuidPattern"
-                  title="traQ ユーザーの UUID を入力してください"
-                  placeholder="traQ ユーザーの UUID"
+                  v-model.trim="author"
+                  :pattern="authorPattern"
+                  title="traQ ユーザー名（@ 付きでも可）または UUID を入力してください"
+                  placeholder="traQ ユーザー名または UUID"
                 />
               </label>
               <label v-if="tab === 'jokes'" class="id-field"

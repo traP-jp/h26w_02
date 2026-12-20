@@ -1,6 +1,14 @@
 import type { components } from '../types/openapi'
 import { ApiError, apiGet } from './client'
 
+export function listUsersByName(
+  name: string,
+  options?: { signal?: AbortSignal }
+) {
+  const query = new URLSearchParams({ name })
+  return apiGet<components['schemas']['User'][]>(`/users?${query}`, options)
+}
+
 export async function getMe() {
   try {
     const user = await apiGet<components['schemas']['User']>('/me')
