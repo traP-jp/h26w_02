@@ -7,6 +7,7 @@ import 'basiq-ui/styles.css'
 import 'katex/dist/katex.min.css'
 
 import './plugins/breakable-katex/style.css'
+import './plugins/traq-stamps.scss'
 import './style.css'
 
 createApp(App).use(router).mount('#app')

@@ -1,0 +1,9 @@
+@use '@traptitech/traq-markdown-it/src/css/stamp.scss';
+@use '@traptitech/traq-markdown-it/src/css/stampEffect.scss';
+
+@media (prefers-reduced-motion: reduce) {
+  .emoji-effect,
+  .emoji-effect .message-emoji {
+    animation: none !important;
+  }
+}

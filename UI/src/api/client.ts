@@ -3,6 +3,10 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
   ''
 )
 
+export function apiUrl(path: string): string {
+  return `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly body: unknown
@@ -29,7 +33,7 @@ async function parseErrorBody(res: Response): Promise<unknown> {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const url = `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+  const url = apiUrl(path)
 
   const headers = new Headers(init.headers)
   if (
