@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,28 +27,19 @@ type MockHandler struct {
 	jokes   []api.Joke
 }
 
-// mockAuthor matches the anonymous struct in the generated Message model.
-type mockAuthor = struct {
-	DisplayName string    `json:"displayName"`
-	Id          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-}
-
-var mockUser = mockAuthor{
+var mockUser = messageAuthor{
 	Id:          uuid.MustParse("b0000000-0000-4000-8000-000000000003"),
 	Name:        "mock_user",
 	DisplayName: "Mock User",
 }
 
-var userNamePattern = regexp.MustCompile(`^([a-zA-Z0-9_-]{1,32}|Webhook#[a-zA-Z0-9_-]{22})$`)
-
 func NewMockHandler() *MockHandler {
-	sora := &mockAuthor{
+	sora := &messageAuthor{
 		Id:          uuid.MustParse("b0000000-0000-4000-8000-000000000001"),
 		Name:        "sora",
 		DisplayName: "そら",
 	}
-	ren := &mockAuthor{
+	ren := &messageAuthor{
 		Id:          uuid.MustParse("b0000000-0000-4000-8000-000000000002"),
 		Name:        "ren",
 		DisplayName: "れん",
@@ -57,7 +47,7 @@ func NewMockHandler() *MockHandler {
 	seedID := func(kind, index int) uuid.UUID {
 		return uuid.MustParse(fmt.Sprintf("b000000%d-0000-4000-8000-%012d", kind, index))
 	}
-	seedMessage := func(index int, content string, author *mockAuthor) api.Message {
+	seedMessage := func(index int, content string, author *messageAuthor) api.Message {
 		return api.Message{
 			Id:        seedID(3, index),
 			Content:   content,
@@ -75,7 +65,7 @@ func NewMockHandler() *MockHandler {
 		},
 	}
 	h.prompts[1].Message.ImageUrl = new("https://placehold.co/600x400?text=Capybara")
-	seedJoke := func(index int, prompt api.Prompt, content string, author *mockAuthor, w, total int) api.Joke {
+	seedJoke := func(index int, prompt api.Prompt, content string, author *messageAuthor, w, total int) api.Joke {
 		return api.Joke{
 			Id:              seedID(2, index),
 			Prompt:          prompt,
@@ -95,23 +85,6 @@ func NewMockHandler() *MockHandler {
 		seedJoke(8, h.prompts[2], "レジ袋は昨日の自分が持っています。", nil, 1, 3),
 	}
 	return h
-}
-
-// MockParameterErrors formats binding errors returned by the generated routes.
-func MockParameterErrors(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(ctx *echo.Context) error {
-		err := next(ctx)
-		var httpErr *echo.HTTPError
-		if !errors.As(err, &httpErr) || httpErr.Code != http.StatusBadRequest {
-			return err
-		}
-		parameter, ok := strings.CutPrefix(httpErr.Message, "Invalid format for parameter ")
-		if !ok {
-			return err
-		}
-		field, _, _ := strings.Cut(parameter, ":")
-		return ctx.JSON(http.StatusBadRequest, invalidQuery(field, httpErr.Message))
-	}
 }
 
 func (h *MockHandler) GetHealth(ctx *echo.Context) error {
@@ -306,7 +279,8 @@ func (h *MockHandler) SearchPrompts(ctx *echo.Context, params api.SearchPromptsP
 		return ctx.JSON(http.StatusBadRequest, invalidQuery("q", "Search query must not be empty."))
 	}
 	items := h.matchingPrompts(func(p api.Prompt) bool {
-		return matchesMessage(p.Message, params.Q, params.AuthorId)
+		return (params.Anonymous == nil || (p.Message.Author == nil) == *params.Anonymous) &&
+			matchesMessage(p.Message, params.Q, params.AuthorId)
 	})
 	return writePromptPage(ctx, items, params.Limit, params.Cursor)
 }
@@ -448,22 +422,4 @@ func paginate[T any](items []T, limit *api.Limit, cursor *api.Cursor) ([]T, *str
 		nextCursor = new(strconv.Itoa(end))
 	}
 	return items[start:end], nextCursor, nil
-}
-
-func invalidQuery(field, message string) *api.Error {
-	return &api.Error{Code: "INVALID_QUERY", Field: &field, Message: message}
-}
-
-func invalidBody(ctx *echo.Context, field, message string) error {
-	return ctx.JSON(http.StatusBadRequest, api.Error{Code: "INVALID_BODY", Field: &field, Message: message})
-}
-
-func unsupportedMediaType(ctx *echo.Context, mediaType string) error {
-	return ctx.JSON(http.StatusUnsupportedMediaType, api.Error{
-		Code: "UNSUPPORTED_MEDIA_TYPE", Message: "Content-Type must be " + mediaType + ".",
-	})
-}
-
-func promptNotFound(ctx *echo.Context) error {
-	return ctx.JSON(http.StatusNotFound, api.Error{Code: "PROMPT_NOT_FOUND", Message: "Prompt was not found."})
 }

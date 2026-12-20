@@ -30,6 +30,19 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: boqete_test
+          MARIADB_USER: runner
+          MARIADB_PASSWORD: local_test
+        ports:
+          - "3306"
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     defaults:
       run:
         working-directory: backend
@@ -47,6 +60,8 @@ jobs:
             exit 1
           fi
       - run: go test ./...
+        env:
+          TEST_DB_DSN: "runner:local_test@tcp(127.0.0.1:${{ job.services.db.ports[3306] }})/boqete_test?parseTime=true&charset=utf8mb4"
       - name: Check generated OpenAPI code
         run: |
           go generate ./...

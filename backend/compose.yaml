@@ -6,6 +6,13 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
+      USE_MOCK: "${USE_MOCK:-false}"
+      TRAQ_BOT_ACCESS_TOKEN: "${TRAQ_BOT_ACCESS_TOKEN:-}"
+      TRAQ_OGIRI_CHANNEL_ID: "${TRAQ_OGIRI_CHANNEL_ID:-}"
+      TRUST_SHOWCASE_AUTH: "${TRUST_SHOWCASE_AUTH:-false}"
+      BOQETE_ORIGIN: "${BOQETE_ORIGIN:-}"
+      TRAQ_STAMP_CLIENT_ID: "${TRAQ_STAMP_CLIENT_ID:-}"
+      TRAQ_STAMP_CLIENT_SECRET: "${TRAQ_STAMP_CLIENT_SECRET:-}"
       DB_DSN: "${DB_USER:-app}:${DB_PASSWORD:-apppassword}@tcp(db:3306)/${DB_NAME:-boqete}?parseTime=true&charset=utf8mb4"
     depends_on:
       db:

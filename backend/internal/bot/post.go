@@ -4,15 +4,20 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/traPtitech/go-traq"
 )
+
+var ErrUnconfirmed = errors.New("traQ publication could not be confirmed")
 
 func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (string, error) {
 	var body bytes.Buffer
@@ -26,7 +31,7 @@ func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (st
 	// 2. 正しい Content-Type（image/jpeg, image/png 等）を自動判定してパート作成
 	mimeType := http.DetectContentType(data)
 	h := make(textproto.MIMEHeader)
-	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename="%s"`, filename))
+	h.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{"name": "file", "filename": filename}))
 	h.Set("Content-Type", mimeType)
 
 	part, err := w.CreatePart(h)
@@ -55,8 +60,7 @@ func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (st
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusCreated {
-		b, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("traQ upload failed: status=%d body=%s", resp.StatusCode, string(b))
+		return "", fmt.Errorf("traQ upload failed: status=%d", resp.StatusCode)
 	}
 
 	var result struct {
@@ -65,12 +69,15 @@ func (b *Bot) uploadImage(ctx context.Context, filename string, data []byte) (st
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return "", err
 	}
+	if _, err := uuid.Parse(result.ID); err != nil {
+		return "", err
+	}
 	return result.ID, nil
 }
 
 func (b *Bot) PostPrompt(
 	ctx context.Context,
-	body, //memo:これでimageNameと同じstring型になるらしい、知見
+	body,
 	imageName string,
 	imageData []byte,
 	authorName string,
@@ -92,18 +99,7 @@ func (b *Bot) PostPrompt(
 	}
 
 	content := strings.Join(parts, "\n\n")
-	msg, _, err := b.Ws.API().
-		MessageApi.
-		PostMessage(ctx, b.originalChannel).
-		PostMessageRequest(traq.PostMessageRequest{
-			Content: content,
-			Embed:   traq.PtrBool(true),
-		}).
-		Execute()
-	if err != nil {
-		return nil, err
-	}
-	return msg, nil
+	return b.publish(ctx, content)
 }
 
 func (b *Bot) PostJoke(
@@ -120,28 +116,17 @@ func (b *Bot) PostJoke(
 	parts = append(parts, "https://q.trap.jp/messages/"+promptMessageID)
 
 	content := strings.Join(parts, "\n\n")
-	msg, _, err := b.Ws.API().
-		MessageApi.
-		PostMessage(ctx, b.originalChannel).
-		PostMessageRequest(traq.PostMessageRequest{
-			Content: content,
-			Embed:   traq.PtrBool(true),
-		}).
-		Execute()
+	return b.publish(ctx, content)
+}
+
+func (b *Bot) publish(ctx context.Context, content string) (*traq.Message, error) {
+	msg, resp, err := b.Ws.API().MessageApi.PostMessage(ctx, b.originalChannel).
+		PostMessageRequest(traq.PostMessageRequest{Content: content, Embed: traq.PtrBool(true)}).Execute()
 	if err != nil {
+		if resp == nil || resp.StatusCode < 400 || resp.StatusCode >= 500 || resp.StatusCode == 408 {
+			return nil, ErrUnconfirmed
+		}
 		return nil, err
 	}
 	return msg, nil
-}
-
-func (b *Bot) ReplyPong() error {
-	_, _, err := b.Ws.API().
-		MessageApi.
-		PostMessage(context.Background(), b.originalChannel).
-		PostMessageRequest(traq.PostMessageRequest{
-			Content: "pong!",
-		}).
-		Execute()
-
-	return err
 }

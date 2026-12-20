@@ -267,7 +267,7 @@ func TestMockSearchPromptsAndJokes(t *testing.T) {
 
 func newMockEcho() *echo.Echo {
 	e := echo.New()
-	e.Use(MockParameterErrors)
+	e.Use(ParameterErrors)
 	api.RegisterHandlersWithBaseURL(e, NewMockHandler(), "/api")
 	return e
 }

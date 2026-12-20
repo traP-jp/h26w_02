@@ -5,6 +5,7 @@ import (
 )
 
 type Bot struct {
+	UserID          string
 	Ws              *traqwsbot.Bot
 	token           string
 	originalChannel string

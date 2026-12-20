@@ -36,10 +36,10 @@ func (r *Repository) ListUsers(
 		Model(&model.User{})
 
 	if name != nil {
-		query = query.Where("name = ?", *name)
+		query = query.Where("BINARY name = ?", *name)
 	}
 
-	err := query.Find(&users).Error
+	err := query.Order("id").Find(&users).Error
 
 	if err != nil {
 		return nil, err

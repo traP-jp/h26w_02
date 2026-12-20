@@ -2,7 +2,6 @@ package bot
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/traPtitech/go-traq"
@@ -60,7 +59,7 @@ func (b *Bot) FetchUserByName(ctx context.Context, name string) (*traq.User, err
 		return nil, err
 	}
 	if len(users) == 0 {
-		return nil, fmt.Errorf("user not found: %s", name)
+		return nil, nil
 	}
 	return &users[0], nil
 }
@@ -75,4 +74,18 @@ func (b *Bot) FetchUserByID(ctx context.Context, userID string) (*traq.UserDetai
 		return nil, err
 	}
 	return user, nil
+}
+
+func (b *Bot) FetchMessage(ctx context.Context, id string) (*traq.Message, error) {
+	msg, _, err := b.Ws.API().MessageApi.GetMessage(ctx, id).Execute()
+	return msg, err
+}
+
+// MessagePage uses an offset to avoid dropping messages with equal timestamps.
+func (b *Bot) MessagePage(ctx context.Context, offset int32) ([]traq.Message, bool, error) {
+	msgs, resp, err := b.Ws.API().MessageApi.GetMessages(ctx, b.originalChannel).Order("desc").Limit(100).Offset(offset).Execute()
+	if err != nil {
+		return nil, false, err
+	}
+	return msgs, resp.Header.Get("X-TRAQ-MORE") == "true", nil
 }

@@ -116,6 +116,7 @@ func (r *Repository) ListJokes(
 	query := r.db.WithContext(ctx).
 		Model(&model.Joke{}).
 		Joins("JOIN messages ON messages.id = jokes.message_id").
+		Where("jokes.prompt_id IS NOT NULL").
 		Preload("Message.Author").
 		Preload("Prompt.Message.Author")
 
@@ -129,7 +130,7 @@ func (r *Repository) ListJokes(
 	}
 
 	if opts.Query != nil {
-		query = query.Where("messages.content LIKE ?", "%"+*opts.Query+"%")
+		query = query.Where("LOCATE(?, messages.content) > 0", *opts.Query)
 	}
 
 	if opts.AuthorID != nil {

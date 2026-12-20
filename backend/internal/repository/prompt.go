@@ -86,11 +86,12 @@ func (r *Repository) GetPromptByMessageID(
 }
 
 type ListPromptsOptions struct {
-	From     *time.Time
-	Limit    int
-	Cursor   *model.Cursor
-	Query    *string
-	AuthorID *uuid.UUID
+	From      *time.Time
+	Limit     int
+	Cursor    *model.Cursor
+	Query     *string
+	AuthorID  *uuid.UUID
+	Anonymous *bool
 }
 
 func (r *Repository) ListPrompts(
@@ -115,8 +116,7 @@ func (r *Repository) ListPrompts(
 
 	if opts.Query != nil {
 		query = query.Where(
-			"messages.content LIKE ?",
-			"%"+*opts.Query+"%",
+			"LOCATE(?, messages.content) > 0", *opts.Query,
 		)
 	}
 
@@ -127,6 +127,13 @@ func (r *Repository) ListPrompts(
 		)
 	}
 
+	if opts.Anonymous != nil {
+		if *opts.Anonymous {
+			query = query.Where("messages.author_id IS NULL")
+		} else {
+			query = query.Where("messages.author_id IS NOT NULL")
+		}
+	}
 	// pagination
 	query, err := applyPagination(query, opts.Cursor, "prompts.id", "")
 	if err != nil {

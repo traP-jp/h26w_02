@@ -13,8 +13,8 @@ import (
 func applyPagination(
 	query *gorm.DB,
 	cursor *model.Cursor,
-	idColumn string,  // 検索順にする Column (id)
-	stampColumn string,  // 検索順に使っているスタンプ
+	idColumn string, // 検索順にする Column (id)
+	stampColumn string, // 検索順に使っているスタンプ
 ) (*gorm.DB, error) {
 	if cursor != nil {
 		// cursor が存在するとき

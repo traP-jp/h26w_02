@@ -2,7 +2,10 @@ package bot
 
 import (
 	"context"
+	"errors"
 	"log"
+
+	"github.com/google/uuid"
 
 	traqwsbot "github.com/traPtitech/traq-ws-bot"
 	"github.com/traPtitech/traq-ws-bot/payload"
@@ -19,7 +22,7 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 	log.Printf("bot created")
 
 	bot.OnError(func(message string) {
-		log.Printf("ERROR: %s", message)
+		log.Print("traQ BOT connection error")
 	})
 
 	if channelID == "" {
@@ -48,6 +51,13 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 
 	}
 
+	if id, err := uuid.Parse(channelID); err != nil || id == uuid.Nil {
+		return nil, errors.New("no valid traQ channel configured or found")
+	}
+	me, _, err := bot.API().MeApi.GetMe(ctx).Execute()
+	if err != nil {
+		return nil, err
+	}
 	stamps, _, err := bot.API().StampApi.GetStamps(ctx).Execute()
 	if err != nil {
 		return nil, err
@@ -59,10 +69,12 @@ func New(ctx context.Context, token, channelID string) (*Bot, error) {
 			break
 		}
 	}
-	log.Printf("succeed to get :w: stampID ")
+	if id, err := uuid.Parse(wStampID); err != nil || id == uuid.Nil {
+		return nil, errors.New("could not find :w: stamp")
+	}
 
 	instance := Bot{
-		Ws:              bot,
+		Ws: bot, UserID: me.Id,
 		token:           token,
 		originalChannel: channelID,
 		wStampID:        wStampID,

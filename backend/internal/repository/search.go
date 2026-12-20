@@ -11,10 +11,11 @@ import (
 )
 
 type SearchPromptsOptions struct {
-	Query    *string
-	AuthorID *uuid.UUID
-	Limit    int
-	Cursor   *model.Cursor
+	Query     *string
+	AuthorID  *uuid.UUID
+	Anonymous *bool
+	Limit     int
+	Cursor    *model.Cursor
 }
 
 func (r *Repository) SearchPrompts(
@@ -22,10 +23,11 @@ func (r *Repository) SearchPrompts(
 	opts SearchPromptsOptions,
 ) ([]model.Prompt, *model.Cursor, error) {
 	return r.ListPrompts(ctx, ListPromptsOptions{
-		Query:    opts.Query,
-		AuthorID: opts.AuthorID,
-		Limit:    opts.Limit,
-		Cursor:   opts.Cursor,
+		Query:     opts.Query,
+		AuthorID:  opts.AuthorID,
+		Anonymous: opts.Anonymous,
+		Limit:     opts.Limit,
+		Cursor:    opts.Cursor,
 	})
 }
 
