@@ -11,8 +11,7 @@
 | `USE_MOCK` | `true` は試遊用。実運用時は未指定または `false` |
 | `DB_DSN` | MariaDB の接続文字列。未指定なら NS の `NS_MARIADB_USER`, `NS_MARIADB_PASSWORD`, `NS_MARIADB_HOSTNAME`, `NS_MARIADB_PORT`, `NS_MARIADB_DATABASE` を使用 |
 | `TRAQ_BOT_ACCESS_TOKEN` | traQ の BOT トークン。未設定時は DB の参照のみ可能。投稿は 502 を返す |
-| `TRAQ_OGIRI_CHANNEL_ID` | 読み取り・同期先の UUID。未指定なら `#gps/ogiri` を探す。`TRAQ_TEST_CHANNEL_ID` が未指定の場合は投稿先にも使う |
-| `TRAQ_TEST_CHANNEL_ID` | 設定すると、お題・ボケの投稿と画像アップロードの宛先をこの UUID のチャンネルに切り替える。無効な UUID を指定すると起動に失敗する |
+| `TRAQ_OGIRI_CHANNEL_ID` | 同期・投稿先の UUID。未指定なら `#gps/ogiri` を探す |
 | `TRUST_SHOWCASE_AUTH` | 認証プロキシが `X-Showcase-User` と `X-Forward-Auth-Type` を上書きする場合にだけ `true` にする。記名投稿と本人のスタンプに必要 |
 | `BOQETE_ORIGIN` | スタンプ連携を使う場合の配信元。例は `https://boqete.trap.show` |
 | `TRAQ_STAMP_CLIENT_ID`, `TRAQ_STAMP_CLIENT_SECRET` | traQ の OAuth クライアント。両方未指定なら本人としてのスタンプ連携は無効 |

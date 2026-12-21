@@ -102,7 +102,7 @@ func TestMariaDBAPI(t *testing.T) {
 		}
 		return resp.Result()
 	})
-	b, err := bot.New(t.Context(), "test-bot", channel, "")
+	b, err := bot.New(t.Context(), "test-bot", channel)
 	if err != nil {
 		t.Fatal(err)
 	}
